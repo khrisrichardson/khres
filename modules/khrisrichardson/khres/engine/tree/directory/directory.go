@@ -95,6 +95,41 @@ type line struct {
 // client is made of: the client itself asks for the file, the number and the
 // text of each line by a request of its own.
 func (t Tree) Search(ctx context.Context, pattern string, globs []string) ([]tree.Match, error) {
+	lines, err := t.results(ctx, pattern, globs, false)
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]tree.Match, len(lines))
+	for i, l := range lines {
+		out[i] = tree.Match{File: l.FilePath, Lines: strings.TrimSuffix(l.MatchedLines, "\n") + "\n"}
+	}
+
+	return out, nil
+}
+
+// Holding returns the files that Search returns a line of, sorted. It asks for no line: Dagger
+// sends the client a span of each field of each result, which the client keeps, and a pattern
+// may match thousands of lines.
+func (t Tree) Holding(ctx context.Context, pattern string, globs []string) ([]string, error) {
+	found, err := t.results(ctx, pattern, globs, true)
+	if err != nil {
+		return nil, err
+	}
+
+	files := make([]string, len(found))
+	for i, l := range found {
+		files[i] = l.FilePath
+	}
+
+	return slices.Compact(files), nil
+}
+
+// results returns what Dagger's Directory.search finds, sorted: each line, or, when filesOnly is
+// true, the path of each file that has one.
+func (t Tree) results(
+	ctx context.Context, pattern string, globs []string, filesOnly bool,
+) ([]line, error) {
 	directory := t.Directory
 
 	if slices.ContainsFunc(globs, odd.MatchString) {
@@ -106,12 +141,18 @@ func (t Tree) Search(ctx context.Context, pattern string, globs []string) ([]tre
 		return nil, fmt.Errorf("search for %s: %w", pattern, err)
 	}
 
+	fields := []string{"filePath"}
+	if !filesOnly {
+		fields = append(fields, "lineNumber", "matchedLines")
+	}
+
 	var lines []line
 
 	search := querybuilder.Query().Client(dagger.DefaultGraphQLClient()).
 		Select("node").Arg("id", id).InlineFragment(directory.XXX_GraphQLType()).
-		Select("search").Arg("pattern", pattern).Arg("globs", ripgrep(globs)).Arg("limit", searchLimit).
-		SelectMultiple("filePath", "lineNumber", "matchedLines").Bind(&lines)
+		Select("search").Arg("pattern", pattern).Arg("globs", ripgrep(globs)).
+		Arg("limit", searchLimit).Arg("filesOnly", filesOnly).
+		SelectMultiple(fields...).Bind(&lines)
 	if err := search.Execute(ctx); err != nil {
 		return nil, fmt.Errorf("search for %s: %w", pattern, err)
 	}
@@ -125,12 +166,7 @@ func (t Tree) Search(ctx context.Context, pattern string, globs []string) ([]tre
 		return cmp.Or(strings.Compare(a.FilePath, b.FilePath), cmp.Compare(a.LineNumber, b.LineNumber))
 	})
 
-	out := make([]tree.Match, len(lines))
-	for i, l := range lines {
-		out[i] = tree.Match{File: l.FilePath, Lines: strings.TrimSuffix(l.MatchedLines, "\n") + "\n"}
-	}
-
-	return out, nil
+	return lines, nil
 }
 
 // odd matches a glob that ripgrep has no form for, or that it may read otherwise

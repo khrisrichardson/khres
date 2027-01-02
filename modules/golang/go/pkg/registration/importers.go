@@ -231,22 +231,13 @@ func eachImport(
 
 	const quote = "[\"`]"
 
-	matches, err := source.Search(
-		ctx, quote+"("+strings.Join(paths, "|")+")(/[^\"`]*)?"+quote, goSources)
+	files, err := tree.Holding(
+		ctx, source, quote+"("+strings.Join(paths, "|")+")(/[^\"`]*)?"+quote, goSources)
 	if err != nil {
 		return fmt.Errorf("find the files that name the workspace's packages: %w", err)
 	}
 
-	var files []string
-
-	for _, m := range matches {
-		if keep(m.File) {
-			files = append(files, m.File)
-		}
-	}
-
-	// The matches come sorted by file, and a file is read once.
-	files = slices.Compact(files)
+	files = slices.DeleteFunc(files, func(file string) bool { return !keep(file) })
 
 	var (
 		wg       sync.WaitGroup
