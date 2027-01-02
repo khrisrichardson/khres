@@ -139,29 +139,29 @@ require (
 // The workspace's own modules, which are not published: each builds from its
 // source here.
 replace (
-	github.com/khrisrichardson/khres/modules/cli/cli => ../../../modules/cli/cli
-	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../../../modules/dagger/dagger/pkg
-	github.com/khrisrichardson/khres/modules/davidanson/markdownlint-cli2/pkg => ../../../modules/davidanson/markdownlint-cli2/pkg
-	github.com/khrisrichardson/khres/modules/git/git => ../../../modules/git/git
-	github.com/khrisrichardson/khres/modules/golang/go/pkg => ../../../modules/golang/go/pkg
-	github.com/khrisrichardson/khres/modules/golang/vuln/pkg => ../../../modules/golang/vuln/pkg
-	github.com/khrisrichardson/khres/modules/golang/vuln/pkg/prebuilt => ../../../modules/golang/vuln/pkg/prebuilt
-	github.com/khrisrichardson/khres/modules/google/osv.dev/pkg => ../../../modules/google/osv.dev/pkg
-	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks => ../../../modules/khrisrichardson/khres/checks
-	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine => ../../../modules/khrisrichardson/khres/engine
-	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome => ../../../modules/khrisrichardson/khres/outcome
-	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg => ../../../modules/khrisrichardson/khres/pkg
-	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg => ../../../modules/kptdev/krm-functions-catalog/pkg
-	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize => ../../../modules/kubernetes-sigs/kustomize
-	github.com/khrisrichardson/khres/modules/mvdan/sh/pkg => ../../../modules/mvdan/sh/pkg
-	github.com/khrisrichardson/khres/modules/npm/cli => ../../../modules/npm/cli
-	github.com/khrisrichardson/khres/modules/npm/cli/pkg/pins => ../../../modules/npm/cli/pkg/pins
-	github.com/khrisrichardson/khres/modules/pypi/warehouse/pkg/pins => ../../../modules/pypi/warehouse/pkg/pins
-	github.com/khrisrichardson/khres/modules/rhysd/actionlint/pkg => ../../../modules/rhysd/actionlint/pkg
-	github.com/khrisrichardson/khres/modules/rust-lang/cargo => ../../../modules/rust-lang/cargo
-	github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/pins => ../../../modules/rust-lang/cargo/pkg/pins
-	github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg => ../../../modules/siderolabs/omni/pkg
-	github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg => ../../../modules/siderolabs/talos/pkg
-	github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg => ../../../modules/wolfi-dev/os/pkg
-	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg => ../../../modules/yaml/go-yaml/pkg
+	github.com/khrisrichardson/khres/modules/cli/cli => ../../../../cli/cli
+	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../../../../dagger/dagger/pkg
+	github.com/khrisrichardson/khres/modules/davidanson/markdownlint-cli2/pkg => ../../../../davidanson/markdownlint-cli2/pkg
+	github.com/khrisrichardson/khres/modules/git/git => ../../../../git/git
+	github.com/khrisrichardson/khres/modules/golang/go/pkg => ../../../../golang/go/pkg
+	github.com/khrisrichardson/khres/modules/golang/vuln/pkg => ../../../../golang/vuln/pkg
+	github.com/khrisrichardson/khres/modules/golang/vuln/pkg/prebuilt => ../../../../golang/vuln/pkg/prebuilt
+	github.com/khrisrichardson/khres/modules/google/osv.dev/pkg => ../../../../google/osv.dev/pkg
+	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks => ../../checks
+	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine => ../../engine
+	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome => ../../outcome
+	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg => ../../pkg
+	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg => ../../../../kptdev/krm-functions-catalog/pkg
+	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize => ../../../../kubernetes-sigs/kustomize
+	github.com/khrisrichardson/khres/modules/mvdan/sh/pkg => ../../../../mvdan/sh/pkg
+	github.com/khrisrichardson/khres/modules/npm/cli => ../../../../npm/cli
+	github.com/khrisrichardson/khres/modules/npm/cli/pkg/pins => ../../../../npm/cli/pkg/pins
+	github.com/khrisrichardson/khres/modules/pypi/warehouse/pkg/pins => ../../../../pypi/warehouse/pkg/pins
+	github.com/khrisrichardson/khres/modules/rhysd/actionlint/pkg => ../../../../rhysd/actionlint/pkg
+	github.com/khrisrichardson/khres/modules/rust-lang/cargo => ../../../../rust-lang/cargo
+	github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/pins => ../../../../rust-lang/cargo/pkg/pins
+	github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg => ../../../../siderolabs/omni/pkg
+	github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg => ../../../../siderolabs/talos/pkg
+	github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg => ../../../../wolfi-dev/os/pkg
+	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg => ../../../../yaml/go-yaml/pkg
 )

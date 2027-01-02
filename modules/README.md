@@ -3,11 +3,12 @@
 
 # modules
 
-Every module of the workspace but its own two,
-[`transform`](../.dagger/modules/transform), whose generators span every
-project, and [`reconcile`](../.dagger/modules/reconcile), which runs them all,
-under the upstream project it wraps, such as `golang/go`, `cli/cli` or
-`kubernetes-sigs/kustomize`. Inside a project, `cmd/` holds one module per job,
+Every module of the workspace but its own, in
+[`.dagger/modules`](../.dagger/modules), under the upstream project it wraps,
+such as `golang/go`, `cli/cli` or `kubernetes-sigs/kustomize`. What this
+repository owns is under [`khrisrichardson/khres`](khrisrichardson/khres),
+[`reconcile`](khrisrichardson/khres/cmd/reconcile) among it, which runs every
+generator. Inside a project, `cmd/` holds one module per job,
 and the [README](../README.md#how-it-is-organized) shows how the layers fit.
 Each project's README describes its modules: the tables in it are generated, and
 the rest says what a reader would not guess from them.

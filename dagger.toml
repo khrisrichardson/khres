@@ -276,9 +276,9 @@ clients = [
 ]
 
 [modules.reconcile]
-source = ".dagger/modules/reconcile"
+source = "modules/khrisrichardson/khres/cmd/reconcile"
 
-[sdks.go.scopes.".dagger/modules/reconcile"]
+[sdks.go.scopes."modules/khrisrichardson/khres/cmd/reconcile"]
 is-module = true
 name = "reconcile"
 

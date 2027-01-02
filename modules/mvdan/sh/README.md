@@ -46,7 +46,7 @@ generate.skip = ["format"]
 ```
 
 Other formatters lay out Markdown too.
-[`reconcile`](../../../.dagger/modules/reconcile) runs each on what the last
+[`reconcile`](../../khrisrichardson/khres/cmd/reconcile) runs each on what the last
 wrote. A plain `dagger generate` runs them at once, and when two of them change
 one file, it refuses with `conflict between changesets` and writes nothing.
 There, run them one at a time, each with its own `--generator`.

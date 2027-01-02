@@ -324,14 +324,17 @@ linters:
         # imports the pins package only when its work is pins: a check, a pin
         # transformer, and one that reads other pins than its own, as npm reads
         # those of the module it installs for and Wolfi the ones its pins were
-        # moved from. The generators that write pins are this repository's
-        # own, in .dagger/modules/generate, which the rule does not cover.
+        # moved from, and one that is built with all that registers a kind of
+        # file, as reconcile is. The generators that write pins are this
+        # repository's own, in .dagger/modules/generate, which the rule does not
+        # cover.
         own-pins:
           files:
           - "**/modules/*/*/cmd/**"
           - "!**/modules/*/*/cmd/transform/**"
           - "!**/modules/*/*/cmd/validate/**"
           - "!**/modules/khrisrichardson/khres/cmd/pins/**"
+          - "!**/modules/khrisrichardson/khres/cmd/reconcile/**"
           - "!**/modules/npm/cli/cmd/npm/**"
           - "!**/modules/wolfi-dev/os/cmd/wolfi/**"
           deny:

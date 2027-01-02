@@ -6,6 +6,7 @@ package main
 import (
 	"context"
 	"errors"
+	"reflect"
 	"slices"
 
 	"dagger.io/dagger/core"
@@ -81,6 +82,9 @@ const (
 	plantedConfig = "[modules.planted]\nsource = \"" + plantedModule + "\"\n"
 )
 
+// declarationPackage is the import path of the package that a declaration is written with.
+var declarationPackage = reflect.TypeFor[declaration.Files]().PkgPath()
+
 // planted is a workspace of one module, planted, written in Dang, so that Dagger loads
 // it with nothing to build.
 type planted struct {
@@ -108,9 +112,8 @@ func (p planted) directory() *core.Directory {
 		WithNewFile(plantedModule+"/dagger-module.toml",
 			"name = \"planted\"\nengineVersion = \"v1.0.0\"\n\n[runtime]\nsource = \"dang\"\n").
 		WithNewFile(plantedModule+"/main.dang", "type Planted {\n"+p.functions+"}\n").
-		WithNewFile(plantedModule+"/files.go", "package main\n\nimport "+
-			"\"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration\"\n\n"+
-			p.files)
+		WithNewFile(plantedModule+"/files.go", "package main\n\nimport \""+declarationPackage+
+			"\"\n\n"+p.files)
 	for name, contents := range p.more {
 		dir = dir.WithNewFile(name, contents)
 	}

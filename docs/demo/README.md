@@ -58,7 +58,7 @@ dagger call reconcile dagger-workspace --base="$base" -y
 dagger call reconcile reconciled --base="$base"
 ```
 
-[`reconcile`](../../.dagger/modules/reconcile) says how the order is chosen and
+[`reconcile`](../../modules/khrisrichardson/khres/cmd/reconcile) says how the order is chosen and
 what a run that writes beyond its declaration does.
 
 ## A change affects only the checks it touches

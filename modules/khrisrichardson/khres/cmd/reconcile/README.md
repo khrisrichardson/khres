@@ -3,14 +3,11 @@
 
 # reconcile
 
-The workspace's planner: it runs the generators of every Dagger module of the
-workspace to a fixed point, and plans the checks a change affects, through the
-engine's [`reconcile`](../../../modules/khrisrichardson/khres/engine/reconcile)
-package. It is the workspace's own module, beside [`transform`](../transform),
-not the engine's, because it imports each package that registers a concept the
-workspace's checks name, so the engine imports none of them. A repository that
-uses the engine writes the same small module, importing the concepts its own
-checks name.
+A Dagger module for any workspace. It runs the generators of every Dagger module
+of the workspace to a fixed point, and plans the checks a change affects,
+through the engine's [`reconcile`](../../engine/reconcile) package. It is apart
+from the engine because it imports each package here that registers a concept a
+check or a generator can name, so the engine imports none of them.
 
 `reconcile dagger-workspace` regenerates what a change leaves out of date. The
 change is the checkout's uncommitted changes, or, with `--base`, everything
@@ -39,7 +36,7 @@ reads changed after that: run the reconcile again until it changes nothing.
 `go-sdk/generate` writes the SDK code of the modules the changes reach, or of
 every module when they don't tell which, and the reconcile's log says which and
 why. The decision
-[a change runs what it affects](../../../docs/decisions/0009-a-change-runs-what-it-affects.md)
+[a change runs what it affects](../../../../../docs/decisions/0009-a-change-runs-what-it-affects.md)
 says why.
 
 CI asks the same of a pull request, from the commit it is based on, and of a
@@ -70,15 +67,26 @@ does not find.
 
 ## In another repository
 
-A repository can pin the modules here and reconcile with their generators. It
-needs a `reconcile` module of its own, as this one is, for the packages that it
-imports: a declaration can name a kind of file, or a part of one, that a package
-registers when it is imported. A reconcile that meets one it doesn't know fails
-and names it. [`registrations.gen.go`](registrations.gen.go) imports each of
-those packages for the modules here, and
-[`dagger-module.toml`](dagger-module.toml) and the Go files beside it are the
-rest: copy them, and have `go.mod` require the packages at the commit of a
-release.
+Install it by the commit of a release, as the
+[root README](../../../../../README.md#from-another-repository) shows:
+
+```bash
+at=github.com/khrisrichardson/khres/modules
+dagger install "$at/khrisrichardson/khres/cmd/reconcile@$COMMIT"
+```
+
+It then plans and runs the checks and generators of every module that the
+workspace's `dagger.toml` installs, the workspace's own and the pinned ones. A
+module of the workspace's own says what its functions read and write
+[as data](#functions-stated-as-data), in any language, or in Go as the modules
+here do.
+
+A declaration in Go can name a kind of file, or a part of one, that a package
+registers when it is imported.
+[`registrations.gen.go`](registrations.gen.go) imports each such package here. A
+workspace that registers a kind of its own needs a module that imports that
+package too, and can start from a copy of this one. A reconcile that meets a
+kind it doesn't know fails and names it.
 
 Run the first reconcile with `--network`. A generator may read what only one
 that reads the network writes: `pins/floors` fails until `pins/advisories` has

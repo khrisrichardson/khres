@@ -52,19 +52,20 @@ sets out:
   [`modules/khrisrichardson/khres/`](modules/khrisrichardson/khres). A module's
   role follows from what it declares, a tool, a service, checks or generators,
   never from its name; the [modules README](modules/README.md#contracts) gives
-  each role's contract. Among them is the admission bar, the checks a repository
-  adopts to hold itself to these conventions.
-- **This repository's own modules**, in [`.dagger/modules`](.dagger/modules):
-  [`reconcile`](.dagger/modules/reconcile), which runs the engine over this
-  repository, and [`transform`](.dagger/modules/transform), whose generators
-  span every project, such as the docs tables and the pins.
+  each role's contract. Among them are the admission bar, the checks a repository
+  adopts to hold itself to these conventions, and
+  [`reconcile`](modules/khrisrichardson/khres/cmd/reconcile), which runs the
+  engine over the workspace that installs it.
+- **This repository's own modules**, in [`.dagger/modules`](.dagger/modules),
+  such as [`transform`](.dagger/modules/transform), whose generators span every
+  project, such as the docs tables and the pins.
 
 An arrow leads from each part to a part it imports or calls:
 
 ```mermaid
 flowchart TD
     ci["CI<br/>.github/workflows"]
-    reconcile["reconcile<br/>.dagger/modules/reconcile"]
+    reconcile["reconcile<br/>modules/khrisrichardson/khres/cmd/reconcile"]
     transform["transform<br/>.dagger/modules/transform"]
     tools["tools and services<br/>golang, golangci-lint, cosign, talosctl, ..."]
     krm["KRM library and pin transformers<br/>kustomize, git, apk-tools, ..."]
