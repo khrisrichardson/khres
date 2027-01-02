@@ -43,7 +43,8 @@ type Floored struct {
 	// whether one has a known vulnerability, each after its ecosystem.
 	Unasked []string
 	// Unread are the versions that File names one by one and nothing can order, as
-	// advisories.Unread returns them. A pin is of one only when it is written the same.
+	// advisories.Unread returns them, and the vulnerabilities that name none. A pin is of one
+	// only when it is written the same.
 	Unread []string
 	// AskedOn is the day File was written, or "" when it does not say.
 	AskedOn string

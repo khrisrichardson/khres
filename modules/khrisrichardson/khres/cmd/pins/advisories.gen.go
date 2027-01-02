@@ -11,6 +11,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories/marked"
 	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/lock"
 	_ "github.com/khrisrichardson/khres/modules/npm/cli/pkg/pins"
+	_ "github.com/khrisrichardson/khres/modules/pypi/warehouse/pkg/pins"
 	_ "github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/pins"
 	_ "github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/vulnerability"
 )

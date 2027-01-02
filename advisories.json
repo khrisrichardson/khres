@@ -424,6 +424,7 @@
       "yargs",
       "yargs-parser"
     ],
+    "pypi": [],
     "wolfi": [
       "actionlint",
       "bash",
@@ -8813,6 +8814,10 @@
         ]
       }
     ]
+  },
+  "pypi": {
+    "modified": "",
+    "vulnerabilities": []
   },
   "wolfi": {
     "modified": "Sat, 02 Jan 2027 07:17:20 GMT",

@@ -40,6 +40,8 @@ const (
 	Npm = "npm"
 	// CratesIO is the ecosystem of Rust crates, named as crates.io names them.
 	CratesIO = "crates.io"
+	// PyPI is the ecosystem of Python packages, named as PyPI lists them.
+	PyPI = "PyPI"
 	// Wolfi is the ecosystem of Wolfi's packages, named as its os repository
 	// names them, at versions such as 1.2.3-r4.
 	Wolfi = "Wolfi"

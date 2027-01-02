@@ -31,7 +31,7 @@ unit of systemd, or a direct requirement of a `go.mod`.
 | :-------------------------------------------------- | :---------------------------------------------------------------------------------------- |
 | [`pins/advisories-age`](advisoriesage.go#L54)       | AdvisoriesAge fails when advisories.json was written more than 14 days ago                |
 | [`pins/advisories-edited`](advisoriesedited.go#L75) | AdvisoriesEdited fails when advisories.json says what no source of advisories did         |
-| [`pins/held-fixes`](heldfixes.go#L87)               | HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
+| [`pins/held-fixes`](heldfixes.go#L88)               | HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
 | [`pins/markers`](markers.go#L41)                    | Markers fails when a pin's marker cannot be read                                          |
 | [`pins/planted`](planted.go#L58)                    | Planted fails when a check of this module misses a planted problem                        |
 | [`pins/update-policy`](updatepolicy.go#L65)         | UpdatePolicy fails when update-policy.yaml has a rule that no pin or requirement matches  |
@@ -904,9 +904,10 @@ version that a record names is held. Wolfi's reads its security database and
 osv.dev and keeps what either lists, since each has fixes that the other lacks:
 when one can't be read, no file is written. A fix above a pin that Wolfi's index
 no longer has is the next version it has. When there is none, the pin stays and
-`held-fixes` names which of the two lists the fix. Those of npm packages and
-crates read osv.dev too. In place of a fix that its publisher withdrew they name
-the next release of the same major version.
+`held-fixes` names which of the two lists the fix. Those of npm packages, crates
+and Python packages read osv.dev too. In place of a fix that its publisher
+withdrew they name the next release, which for an npm package or a crate is one
+of the same major version. A Python package is raised to no pre-release.
 
 A fix that is no release to move to, since it was withdrawn or never tagged,
 still ends the versions that the advisory affects. The file has that end beside
@@ -928,17 +929,17 @@ advisories arrived as a diff of that file. `floors` reads only the file, so
 every reconcile runs it and its stale check holds the workspace to it: each
 source raises each pin in its files out of every range that affects it, a Go
 requirement to the smallest release that fixes it, with what that release needs,
-an npm package or a crate to the smallest version that nothing known affects,
-and a Wolfi pin to the highest version that fixes an advisory against it.
-Nothing moves down, replaced requirements and the Dagger SDK are held, and on a
-tree already above every floor it changes nothing. It owns no value it moves:
-each is a floor on a requirement `go-generate/update` owns or a pin that the
-lookups move, which the reconcile holds to rises, in the order each value's kind
-registers. Neither generator names an ecosystem: each reads the registered
-sources. The nightly run writes the file from the network and applies it; when a
-fix listed since raises a pin, it starts the upgrade, which commits both, so a
-fix arrives the night its database lists it, as do the floors of a module no
-go.mod required when the file was last written.
+an npm package, a crate or a Python package to the smallest version that nothing
+known affects, and a Wolfi pin to the highest version that fixes an advisory
+against it. Nothing moves down, replaced requirements and the Dagger SDK are
+held, and on a tree already above every floor it changes nothing. It owns no
+value it moves: each is a floor on a requirement `go-generate/update` owns or a
+pin that the lookups move, which the reconcile holds to rises, in the order each
+value's kind registers. Neither generator names an ecosystem: each reads the
+registered sources. The nightly run writes the file from the network and applies
+it; when a fix listed since raises a pin, it starts the upgrade, which commits
+both, so a fix arrives the night its database lists it, as do the floors of a
+module no go.mod required when the file was last written.
 
 A rule of `update-policy.yaml` holds a floor too: a pin stays when the rule's
 range leaves the fix out, the pin waits for approval or something else moves it,
@@ -977,19 +978,22 @@ record as the reason.
 
 A pin with a checksum stays too, as `1.0.0@sha256:…`, since the checksum is of
 the version it has: the check fails until both are written. A range or a tag,
-such as `^1.0.0`, `1.0` or `latest`, can't be compared with an advisory. An npm
-package or a crate pinned to one ends `held-fixes` as "could not run", and
-`floors` fails, both naming the file and the line.
+such as `^1.0.0`, `1.0` or `latest`, can't be compared with an advisory, though
+`1.0` is a version of a Python package. An npm package, a crate or a Python
+package pinned to one ends `held-fixes` as "could not run", and `floors` fails,
+both naming the file and the line.
 
-Go modules, Wolfi packages, npm packages and crates have a source of advisories,
-and a Go package can register another's, as the npm module does, with
-[`advisories.Register`](../../pkg/advisories). Where osv.dev knows the
-ecosystem, [`marked.OSV`](../../pkg/advisories/marked) is most of it. One whose
-versions are not semantic ones, such as PyPI's, gives their order there, and
-`held-fixes` and `floors` go by it. A version that the order can't read is an
-error, never one that nothing affects. Of those that a record lists one by one,
-some are older than the way their ecosystem writes versions: such a one is
-compared by its text alone, and a note of the receipt names it.
+Go modules, Wolfi packages, npm packages, crates and Python packages have a
+source of advisories, and a Go package can register another's, as the npm module
+does, with [`advisories.Register`](../../pkg/advisories). Where osv.dev knows
+the ecosystem, [`marked.OSV`](../../pkg/advisories/marked) is most of it. One
+whose versions are not semantic ones, such as PyPI's, gives their order there,
+and `held-fixes` and `floors` go by it. A version that the order can't read is
+an error, never one that nothing affects. Of those that a record lists one by
+one, some are older than the way their ecosystem writes versions: such a one is
+compared by its text alone, and a note of the receipt names it. The same note
+names a vulnerability whose record has no version at all, as one that gives Git
+commits alone: no pin is judged by it.
 
 All but a Go module's are read in every YAML and Go file. A marked pin of
 another kind, such as an image or a tool on GitHub, isn't judged, nor is one in

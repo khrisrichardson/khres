@@ -50,6 +50,8 @@ type Release struct {
 	// may be nothing.
 	Yanked bool
 	Why    string
+	// Published is when the last of its files was, or the zero time when the index doesn't say.
+	Published time.Time
 }
 
 // Project is what an index says of a package.
@@ -75,6 +77,8 @@ type project struct {
 type file struct {
 	Name   string `json:"filename"`
 	Yanked yanked `json:"yanked"`
+	// Uploaded is no time in an index that says nothing of it.
+	Uploaded time.Time `json:"upload-time"`
 }
 
 // yanked is whether a file was withdrawn, which an index says by true or by the reason.
@@ -192,6 +196,10 @@ func releases(name string, read *project) []Release {
 		r.Files++
 		r.Yanked = r.Yanked || f.Yanked.is
 		r.Why = cmp.Or(r.Why, f.Yanked.why)
+
+		if f.Uploaded.After(r.Published) {
+			r.Published = f.Uploaded
+		}
 	}
 
 	return p.Releases
