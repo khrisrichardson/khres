@@ -24,6 +24,7 @@ const (
 type testJob struct {
 	Module      string           `json:"daggerModule"`
 	Job         string           `json:"job"`
+	Keep        []string         `json:"keep"`
 	Saver       string           `json:"saver"`
 	Restore     []string         `json:"restore"`
 	Grown       int              `json:"grown"`

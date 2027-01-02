@@ -82,7 +82,9 @@
 #     with a working set of its own restores that alone, not the reconcile's.
 #     With own true, it downloads none when no saver, nor another shard of its
 #     job, kept a cache of its own: such a job builds less than the
-#     reconcile's caches take to restore. skopeo, which GitHub's runners hold,
+#     reconcile's caches take to restore. With own alone, it downloads only
+#     the caches the savers kept, for a job that runs before anything says
+#     which of the reconcile's it has a use for. skopeo, which GitHub's runners hold,
 #     lists the tags and downloads several caches at once, each checked
 #     against its digest. It needs no login, since the repository is public.
 #     A cache only saves time, so one it cannot download starts cold, with a
@@ -364,7 +366,7 @@ restore() {
 		return 0
 	fi
 	mkdir -p "$out"
-	jq -r --argjson savers "$savers" --arg reconcile "$reconcile" --argjson only "$own" --args '
+	jq -r --argjson savers "$savers" --arg reconcile "$reconcile" --arg only "$own" --args '
 		($ARGS.positional) as $skip
 		# The savers of each slug, from tags of <saver>--<slug>.
 		| reduce (.Tags[] | split("--") | select(length == 2)) as $t ({}; .[$t[1]][$t[0]] = true)
@@ -375,9 +377,9 @@ restore() {
 		| with_entries(if (.key | endswith(".go-build")) and (.value | keys | any(. as $by | $own | index($by)))
 			then .value |= with_entries(select(.key != $reconcile)) else . end)
 		| def job: sub("\\.shard-[0-9]+$"; "");
-		  if $only and (any(.[] | keys[] | job; . as $by | $own | map(job) | index($by)) | not) then {} else . end
+		  if $only != "false" and (any(.[] | keys[] | job; . as $by | $own | map(job) | index($by)) | not) then {} else . end
 		| to_entries[] | .key as $slug | .value | keys[]
-		| select(. as $by | $by == $reconcile or ($own | index($by))) | "\(.) \($slug)"' \
+		| select(. as $by | ($by == $reconcile and $only != "alone") or ($own | index($by))) | "\(.) \($slug)"' \
 		"${skipped[@]}" <<<"$tags" |
 		xargs -r -P 8 -L 1 bash "$0" download "$repository" "$out"
 	echo "Downloaded $(mb "$out") MB of caches in $(($(date +%s) - started))s"
