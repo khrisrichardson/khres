@@ -557,6 +557,10 @@
           },
           {
             "location": ".github/workflows/upgrade.yaml",
+            "symbol": "jobs.lookups.steps[0].uses"
+          },
+          {
+            "location": ".github/workflows/upgrade.yaml",
             "symbol": "jobs.upgrade.steps[0].uses"
           }
         ]
@@ -573,7 +577,7 @@
         "occurrences": [
           {
             "location": ".github/workflows/upgrade.yaml",
-            "symbol": "jobs.upgrade.steps[6].uses"
+            "symbol": "jobs.upgrade.steps[5].uses"
           }
         ]
       }
@@ -732,6 +736,10 @@
           {
             "location": ".github/workflows/released.yaml",
             "symbol": "jobs.scan.steps[1].with.cli"
+          },
+          {
+            "location": ".github/workflows/upgrade.yaml",
+            "symbol": "jobs.lookups.steps[1].with.cli"
           },
           {
             "location": ".github/workflows/upgrade.yaml",
@@ -1288,6 +1296,10 @@
           },
           {
             "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.outside.steps[3].env.ENGINE_IMAGE"
+          },
+          {
+            "location": ".github/workflows/check.yaml",
             "symbol": "jobs.plan.steps[1].with.engine"
           },
           {
@@ -1316,11 +1328,19 @@
           },
           {
             "location": ".github/workflows/release.yaml",
+            "symbol": "jobs.outside.steps[3].env.ENGINE_IMAGE"
+          },
+          {
+            "location": ".github/workflows/release.yaml",
             "symbol": "jobs.plan.steps[1].with.engine"
           },
           {
             "location": ".github/workflows/released.yaml",
             "symbol": "jobs.scan.steps[1].with.engine"
+          },
+          {
+            "location": ".github/workflows/upgrade.yaml",
+            "symbol": "jobs.lookups.steps[1].with.engine"
           },
           {
             "location": ".github/workflows/upgrade.yaml",

@@ -88,7 +88,8 @@ func TestGrouped_Wait(t *testing.T) {
 		entries: []entry{{offered: &update{NewValue: familyNext}}},
 		about:   [][]marker.Pin{{pinAt(groupFile, 1, oneMember)}}, moves: []bool{true},
 		left: [][]heldBack{{
-			{version: familyAt, why: "an old one"}, {version: familyNext, why: "the same"},
+			{version: familyAt, why: "an old one"},
+			{version: familyNext, why: "the same"},
 			{version: familyLast, why: "a new one"},
 		}},
 		ask: &Lookups{},

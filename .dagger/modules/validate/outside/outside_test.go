@@ -70,11 +70,15 @@ func TestJudge(t *testing.T) {
 			{Name: controls, Planted: true, Says: misjudged},
 		}}, outside.RuleControls, misjudged},
 		{"a check that passes where all is in order", passes("a", lint, ""), "", ""},
-		{"a check that fails where all is in order", passes("a", lint, ended+"no file"),
-			outside.RuleRefuses, ended + "no file"},
+		{
+			"a check that fails where all is in order", passes("a", lint, ended+"no file"),
+			outside.RuleRefuses, ended + "no file",
+		},
 		{"a check that has nothing to judge there", passes("pins", "held-fixes", ended), "", ""},
-		{"a check that is said to have nothing to judge there and passes",
-			passes("pins", "held-fixes", ""), outside.RuleRefuses, "without an advisories.json"},
+		{
+			"a check that is said to have nothing to judge there and passes",
+			passes("pins", "held-fixes", ""), outside.RuleRefuses, "without an advisories.json",
+		},
 		{"no controls", outside.Module{
 			Checks: []outside.Ended{{Name: lint}},
 		}, outside.RuleUncontrolled, "none that plants"},

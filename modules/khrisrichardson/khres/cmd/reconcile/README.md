@@ -82,11 +82,10 @@ module of the workspace's own says what its functions read and write
 here do.
 
 A declaration in Go can name a kind of file, or a part of one, that a package
-registers when it is imported.
-[`registrations.gen.go`](registrations.gen.go) imports each such package here. A
-workspace that registers a kind of its own needs a module that imports that
-package too, and can start from a copy of this one. A reconcile that meets a
-kind it doesn't know fails and names it.
+registers when it is imported. [`registrations.gen.go`](registrations.gen.go)
+imports each such package here. A workspace that registers a kind of its own
+needs a module that imports that package too, and can start from a copy of this
+one. A reconcile that meets a kind it doesn't know fails and names it.
 
 Run the first reconcile with `--network`. A generator may read what only one
 that reads the network writes: `pins/floors` fails until `pins/advisories` has

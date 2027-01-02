@@ -48,10 +48,10 @@ generate.skip = ["markdown"]
 ```
 
 Several formatters can lay out one Markdown file: this one its YAML, another its
-prose. [`reconcile`](../../khrisrichardson/khres/cmd/reconcile) runs each on what the
-last wrote. A plain `dagger generate` runs them at once, and when two of them
-change one file, it refuses with `conflict between changesets` and writes
-nothing. There, run them one at a time, each with its own `--generator`.
+prose. [`reconcile`](../../khrisrichardson/khres/cmd/reconcile) runs each on
+what the last wrote. A plain `dagger generate` runs them at once, and when two
+of them change one file, it refuses with `conflict between changesets` and
+writes nothing. There, run them one at a time, each with its own `--generator`.
 
 ## Pin transformers
 

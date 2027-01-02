@@ -5,9 +5,10 @@
 
 <!-- BEGIN modules -->
 
-| Module | Path                   | What it is                                                                                                                                        |
-| :----- | :--------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pins` | [`cmd/pins`](cmd/pins) | A Dagger module that looks up what is newer than a workspace's marked pins and moves them to it, and raises them past their known vulnerabilities |
+| Module      | Path                             | What it is                                                                                                                                                                                    |
+| :---------- | :------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pins`      | [`cmd/pins`](cmd/pins)           | A Dagger module that looks up what is newer than a workspace's marked pins and moves them to it, and raises them past their known vulnerabilities                                             |
+| `reconcile` | [`cmd/reconcile`](cmd/reconcile) | A Dagger module that brings every generated file of a Dagger workspace up to date, running each generator a change affects until none changes anything, and plans the checks a change affects |
 
 <!-- END modules -->
 
@@ -1002,11 +1003,11 @@ Package registry says what kind of registry the packages of each type of purl
 are of: which is the public one, and how Renovate looks a package up there or in
 another of the kind.
 
-npm's, crates.io and Wolfi's are registered here. A package that pins what
-another registry has, such as PyPI's, registers it with Register in its init, so
-a program that imports it reads and moves those pins as it does these. Images,
-Go modules and what a Git server holds have no one registry, and are looked up
-in a way of their own.
+npm's, crates.io, PyPI, Wolfi's and servers of Helm charts are registered here.
+A package that pins what another registry has, such as RubyGems', registers it
+with Register in its init, so a program that imports it reads and moves those
+pins as it does these. Images, Go modules and what a Git server holds have no
+one registry, and are looked up in a way of their own.
 
 </details>
 
@@ -1117,17 +1118,23 @@ cd modules/khrisrichardson/khres/pkg && go test ./...
 
 <!-- BEGIN running -->
 
-| Command                                                                                 | What it does                                                                    |
-| :-------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
-| [`dagger call pins --help`](cmd/pins)                                                   | lists the functions of `pins`                                                   |
-| [`dagger check pins/advisories-age`](cmd/pins/advisoriesage.go#L54)                     | fails when advisories.json was written more than 14 days ago                    |
-| [`dagger check pins/advisories-edited`](cmd/pins/advisoriesedited.go#L75)               | fails when advisories.json says what no source of advisories did                |
-| [`dagger check pins/held-fixes`](cmd/pins/heldfixes.go#L87)                             | fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
-| [`dagger check pins/markers`](cmd/pins/markers.go#L41)                                  | fails when a pin's marker cannot be read                                        |
-| [`dagger check pins/planted`](cmd/pins/planted.go#L58)                                  | fails when a check of this module misses a planted problem                      |
-| [`dagger check pins/update-policy`](cmd/pins/updatepolicy.go#L65)                       | fails when update-policy.yaml has a rule that no pin or requirement matches     |
-| [`dagger generate --generator=pins/advisories -y`](cmd/pins/advisories.go#L61)          | writes advisories.json, the workspace's known vulnerabilities                   |
-| [`dagger generate --generator=pins/floors -y`](cmd/pins/floors.go#L43)                  | raises every pin past its known vulnerabilities                                 |
-| [`dagger generate --generator=pins/server-versions -y`](cmd/pins/serverversions.go#L50) | keeps each client library at or behind the server that the workspace pins       |
+| Command                                                                                 | What it does                                                                         |
+| :-------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
+| [`dagger call pins --help`](cmd/pins)                                                   | lists the functions of `pins`                                                        |
+| [`dagger call reconcile --help`](cmd/reconcile)                                         | lists the functions of `reconcile`                                                   |
+| [`dagger check pins/advisories-age`](cmd/pins/advisoriesage.go#L54)                     | fails when advisories.json was written more than 14 days ago                         |
+| [`dagger check pins/advisories-edited`](cmd/pins/advisoriesedited.go#L75)               | fails when advisories.json says what no source of advisories did                     |
+| [`dagger check pins/held-fixes`](cmd/pins/heldfixes.go#L87)                             | fails when update-policy.yaml keeps a pin from the fix of a known vulnerability      |
+| [`dagger check pins/markers`](cmd/pins/markers.go#L41)                                  | fails when a pin's marker cannot be read                                             |
+| [`dagger check pins/planted`](cmd/pins/planted.go#L58)                                  | fails when a check of this module misses a planted problem                           |
+| [`dagger check pins/update-policy`](cmd/pins/updatepolicy.go#L65)                       | fails when update-policy.yaml has a rule that no pin or requirement matches          |
+| [`dagger check reconcile/conflicts`](cmd/reconcile/conflicts.go#L35)                    | fails when two generators own the same of a file                                     |
+| [`dagger check reconcile/marks`](cmd/reconcile/marks.go#L43)                            | fails when a file is marked generated and no generator writes it                     |
+| [`dagger check reconcile/paths`](cmd/reconcile/paths.go#L46)                            | fails when what a generator or a check declares is not there, or not all it is given |
+| [`dagger check reconcile/planted`](cmd/reconcile/planted.go#L61)                        | fails when a check of what modules declare misses a planted problem                  |
+| [`dagger check reconcile/skips`](cmd/reconcile/skips.go#L41)                            | fails when dagger.toml skips a function that would run, or runs a check it shouldn't |
+| [`dagger generate --generator=pins/advisories -y`](cmd/pins/advisories.go#L61)          | writes advisories.json, the workspace's known vulnerabilities                        |
+| [`dagger generate --generator=pins/floors -y`](cmd/pins/floors.go#L43)                  | raises every pin past its known vulnerabilities                                      |
+| [`dagger generate --generator=pins/server-versions -y`](cmd/pins/serverversions.go#L50) | keeps each client library at or behind the server that the workspace pins            |
 
 <!-- END running -->

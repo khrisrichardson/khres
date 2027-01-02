@@ -46,8 +46,11 @@ func TestRead(t *testing.T) {
 		}, true, 0},
 		{"tests alone", published, tree.Files{"one_test.go": one}, false, 0},
 		{"internal packages alone", published, tree.Files{"internal/one.go": one}, false, 0},
-		{"a module inside another's internal", "example.com/a/internal/b",
-			tree.Files{file: one}, false, 0},
+		{
+			"a module inside another's internal", "example.com/a/internal/b",
+			tree.Files{file: one},
+			false, 0,
+		},
 		{"a module that go get can't fetch", "dagger/a", tree.Files{file: one}, false, 0},
 		{"a package clause in a string", published, tree.Files{
 			file: one + "\nconst planted = `\n" + program + "`\n",

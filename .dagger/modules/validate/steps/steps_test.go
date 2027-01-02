@@ -34,9 +34,11 @@ func TestOf(t *testing.T) {
 			"Edit `a.toml`, not `b.yaml`:\n\n```toml\nx = 1\n```\n\nIn `c.yaml`:\n\n```yaml\n" +
 				"y: 2\n```\n\n```bash\nrun it\n```\n",
 			[]steps.Step{
-				{Line: 4, File: "a.toml", Text: "x = 1\n"}, {Line: 10, File: "c.yaml", Text: "y: 2\n"},
+				{Line: 4, File: "a.toml", Text: "x = 1\n"},
+				{Line: 10, File: "c.yaml", Text: "y: 2\n"},
 				{Line: 14, Text: "run it\n"},
-			}, "",
+			},
+			"",
 		},
 		{
 			"a file that is named only after it",
@@ -76,17 +78,26 @@ func TestFollowed_Judge(t *testing.T) {
 	}{
 		{"all as it must be", []steps.Ended{{}, {}}, moved, guarded, "", ""},
 		{
-			"a step that fails, and nothing after it", []steps.Ended{{Status: 3, Output: "no\nsuch"}}, old,
-			steps.Ended{}, steps.RuleFails, "line 7 ended with status 3: no such",
+			"a step that fails, and nothing after it",
+			[]steps.Ended{{Status: 3, Output: "no\nsuch"}},
+			old,
+			steps.Ended{},
+			steps.RuleFails, "line 7 ended with status 3: no such",
 		},
 		{"a pin that stays", []steps.Ended{{}, {}}, old, guarded, steps.RuleIdle, pins},
 		{
-			"a guard that passes", []steps.Ended{{}, {}}, moved, steps.Ended{Output: aged},
+			"a guard that passes",
+			[]steps.Ended{{}, {}},
+			moved,
+			steps.Ended{Output: aged},
 			steps.RuleUnguarded, "status 0",
 		},
 		{
-			"a guard that fails for another reason", []steps.Ended{{}, {}}, moved,
-			steps.Ended{Status: 1, Output: "no such check"}, steps.RuleUnguarded, "no such check",
+			"a guard that fails for another reason",
+			[]steps.Ended{{}, {}},
+			moved,
+			steps.Ended{Status: 1, Output: "no such check"},
+			steps.RuleUnguarded, "no such check",
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

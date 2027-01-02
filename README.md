@@ -52,8 +52,8 @@ sets out:
   [`modules/khrisrichardson/khres/`](modules/khrisrichardson/khres). A module's
   role follows from what it declares, a tool, a service, checks or generators,
   never from its name; the [modules README](modules/README.md#contracts) gives
-  each role's contract. Among them are the admission bar, the checks a repository
-  adopts to hold itself to these conventions, and
+  each role's contract. Among them are the admission bar, the checks a
+  repository adopts to hold itself to these conventions, and
   [`reconcile`](modules/khrisrichardson/khres/cmd/reconcile), which runs the
   engine over the workspace that installs it.
 - **This repository's own modules**, in [`.dagger/modules`](.dagger/modules),
