@@ -215,3 +215,56 @@ func TestDifferences_OrderWithdrawn(t *testing.T) {
 		t.Errorf("Differences = %+v, %v; want one that says it was withdrawn", got, err)
 	}
 }
+
+// The start of all versions is equal to itself and below every other, and the first version
+// that can't be read is the one that is told.
+func TestReading_Compare(t *testing.T) {
+	r := &reading{order: counted}
+
+	for _, c := range []struct {
+		a, b string
+		want int
+	}{
+		{start, start, 0}, {start, ninth, -1}, {ninth, start, 1}, {ninth, tenth, -1},
+	} {
+		if got := r.compare(c.a, c.b); got != c.want || r.err != nil {
+			t.Errorf("compare(%s, %s) = %d, %v; want %d", c.a, c.b, got, r.err, c.want)
+		}
+	}
+
+	r.compare("first", ninth)
+	r.compare("second", ninth)
+	r.compare(ninth, tenth)
+
+	if r.err == nil || !strings.Contains(r.err.Error(), "first") {
+		t.Errorf("the error is %v; want the first one", r.err)
+	}
+}
+
+// A version that fixes nothing more than a smaller one is no trade, and nor is the
+// package's own version, which a record may name as a fix.
+func TestTrades_Nothing(t *testing.T) {
+	vulns := []*Vulnerability{
+		vuln("A", xnet, semverRange("+0", "-"+ninth)),
+		vuln("B", xnet, semverRange("+0", "-"+tenth)),
+		vuln("C", xnet, semverRange("+"+ninth, "-"+twelfth)),
+		vuln("D", xnet, semverRange("+0")),
+	}
+
+	got, err := Order(counted).Trades(at(ninth), vulns)
+	if err != nil || len(got) != 2 || got[0].Version != tenth || got[1].Version != twelfth {
+		t.Errorf("Trades of r9 = %+v, %v; want r10 and r12", got, err)
+	}
+
+	fixed := vuln("C", xnet, semverRange("+"+ninth, "-r11", "+r11", "-"+twelfth))
+
+	got, err = Order(counted).Trades(at(ninth), []*Vulnerability{vulns[1], fixed, vulns[3]})
+	if err != nil || len(got) != 2 {
+		t.Errorf("Trades of r9 = %+v, %v; want none that fixes nothing", got, err)
+	}
+
+	if above := (&reading{order: counted}).fixesAbove(at(ninth), vulns); !slices.Equal(
+		above, []string{tenth, twelfth}) {
+		t.Errorf("fixesAbove = %q; want r10 and r12", above)
+	}
+}
