@@ -36,6 +36,8 @@ const (
 	RuleIdle = "outside-idle"
 	// RuleUnsettled is a generator that changes what it wrote itself, or fails on it.
 	RuleUnsettled = "outside-unsettled"
+	// RuleRefuses is a check that fails where all is in order.
+	RuleRefuses = "outside-refuses"
 )
 
 // Module is a module loaded from its own repository, and what it did elsewhere.
@@ -48,6 +50,8 @@ type Module struct {
 	Checks []Ended
 	// Generators are its generators, and Repairs how each ended on the files of Outdated.
 	Generators, Repairs []Ended
+	// Passes are how the checks that plant nothing ended on the files of Tidy.
+	Passes []Ended
 }
 
 // Ended is how a check or a generator ended.
@@ -137,7 +141,31 @@ func (m *Module) judge(holds func(string) bool) []checks.Finding {
 		}
 	}
 
-	return append(found, m.judgeRepairs(holds)...)
+	return slices.Concat(found, m.judgeRepairs(holds), m.judgePasses())
+}
+
+// judgePasses returns what is wrong with how m's checks ended where all is in order.
+func (m *Module) judgePasses() []checks.Finding {
+	var found []checks.Finding
+
+	add := func(format string, args ...any) {
+		found = append(found, checks.Finding{
+			URI: m.Dir, Rule: RuleRefuses, Message: m.Name + " " + fmt.Sprintf(format, args...),
+		})
+	}
+
+	for _, e := range m.Passes {
+		lacks, idle := judgesNothing[m.Name+" "+e.Name]
+
+		switch {
+		case e.Says != "" && !idle:
+			add("fails in a repository where all is in order, in %s: %s", e.Name, e.Says)
+		case e.Says == "" && idle:
+			add("passes in %s, though it is said to have nothing to judge without %s", e.Name, lacks)
+		}
+	}
+
+	return found
 }
 
 // judgeRepairs returns what is wrong with how m's generators ended on outdated files.
@@ -253,6 +281,10 @@ func Table(modules []Module) string {
 
 		for _, e := range m.Repairs {
 			fmt.Fprintf(&ends, "| %s | %s, on outdated files | %s |\n", m.Name, e.Name, e.how())
+		}
+
+		for _, e := range m.Passes {
+			fmt.Fprintf(&ends, "| %s | %s, where all is in order | %s |\n", m.Name, e.Name, e.how())
 		}
 
 		fmt.Fprintf(&counts, "| %s | %d | %d | %d |\n",
