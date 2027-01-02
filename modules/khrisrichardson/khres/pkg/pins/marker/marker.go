@@ -64,7 +64,6 @@ import (
 
 	packageurl "github.com/package-url/packageurl-go"
 
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/registry"
 	"github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg/inplace"
 
@@ -182,13 +181,6 @@ func (p *Pin) Of(kind, namespace string) (name string, ok bool) {
 	return of.Name, true
 }
 
-// elsewhere are the hosts of the public registry that a type of purl has, of a type whose
-// packages are looked up by other means than those of a registry.Public.
-var elsewhere = map[string][]string{
-	packageurl.TypeGithub: {"github.com"},
-	packageurl.TypeGolang: {hosts.GoProxy},
-}
-
 // PublicHosts returns the hosts of the public registry of the type of purl, or none when it
 // has no such registry.
 func PublicHosts(purl string) []string {
@@ -228,11 +220,7 @@ func OtherRegistry(purl string) (address string, ok bool) {
 
 // publicOf returns the hosts of the public registry of the type and the namespace of a purl.
 func publicOf(of *packageurl.PackageURL) []string {
-	if public, ok := registry.For(of.Type, of.Namespace); ok {
-		return public.Hosts
-	}
-
-	return elsewhere[of.Type]
+	return registry.PublicHosts(of.Type, of.Namespace)
 }
 
 // Public returns purl, or that of the package of the same name of the public registry of its

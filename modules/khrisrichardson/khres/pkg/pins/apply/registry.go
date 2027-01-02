@@ -167,7 +167,8 @@ type Standing struct {
 	Withdrawn string
 }
 
-// ReadVersion returns how version of the package name stands at its source. Its
+// ReadVersion returns how version of the package name stands at its source. The
+// name is the rest of a purl, as RegisterVersions says. Its
 // error is why the source cannot say.
 type ReadVersion func(ctx context.Context, name, version string) (Standing, error)
 
@@ -181,8 +182,12 @@ type versionReader struct {
 var versionReaders []versionReader
 
 // RegisterVersions registers what reads the versions of the packages whose purls
-// start with prefix, as pkg:npm/, which read gets the rest of, unescaped. The
-// package that knows their source calls it in its init.
+// start with prefix, as pkg:npm/. What read gets for a name is all that follows
+// it, unescaped: a name with what the purl says after it, as
+// tool?repository_url=https://npm.example.com, where the package is another
+// registry's. So read cuts the name at the first ? and asks no registry but the
+// one that is named there. The package that knows their source calls it in its
+// init.
 func RegisterVersions(prefix string, read ReadVersion) {
 	versionReaders = append(versionReaders, versionReader{prefix: prefix, read: read})
 }

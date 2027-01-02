@@ -189,7 +189,8 @@ type Rule struct {
 	// patterns of them. They tell apart two pins of one package.
 	MatchFileNames []string `yaml:"matchFileNames"`
 	// MatchDatasources are the kinds of registry that the pins' packages are of, by
-	// Renovate's names: npm, crate or apk.
+	// Renovate's names: npm, crate or apk. Several kinds may have one name, as those of two
+	// distributions whose packages are in one format, and MatchDepNames tells them apart.
 	MatchDatasources []string `yaml:"matchDatasources"`
 	// MatchJsonata is the day the rule holds until, in UTC, as the one condition
 	// $now() < '2027-06-01'. That day it no longer holds. Renovate reads JSONata, where
