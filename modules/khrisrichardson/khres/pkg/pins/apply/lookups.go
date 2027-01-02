@@ -189,6 +189,9 @@ func version(
 	case standing.Withdrawn != "":
 		return RuleWithdrawn, fmt.Sprintf("%s %s is withdrawn: %s", e.purl, e.offered.NewValue,
 			standing.Withdrawn), nil
+	case standing.Altered != "":
+		return RuleChecksum, fmt.Sprintf("%s %s is not taken: %s", e.purl, e.offered.NewValue,
+			standing.Altered), nil
 	}
 
 	return "", "", nil
