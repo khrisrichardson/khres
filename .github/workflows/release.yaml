@@ -14,9 +14,12 @@
 # the version. The release tags the commit and carries an archive of its source, whose
 # SLSA provenance this workflow signs, and each image's provenance. It is a draft
 # until the archive verifies from it, so a run that breaks publishes no release.
-# One with no image to publish is made all the same. Wednesday leaves Monday's
-# upgrade time to merge; a run started by hand, or by released.yaml for a security
-# fix, cuts a release at once.
+# One that breaks once the images have their tag is finished by running its failed
+# jobs again, which GitHub allows for 30 days. A new run can't always release that
+# version: its commit may build other images, and a tag is never moved.
+# A release with no image to publish is made all the same. Wednesday leaves
+# Monday's upgrade time to merge; a run started by hand, or by released.yaml for a
+# security fix, cuts a release at once.
 name: release
 on:
   schedule:
@@ -209,7 +212,8 @@ jobs:
         name: source
         path: ${{ runner.temp }}/source
         if-no-files-found: error
-        retention-days: 1
+        # As long as the release job can be run again without this one.
+        retention-days: 30
   release:
     needs: [plan, outside, publish, source]
     # publish is skipped when there is no image, and a job that needs a skipped one
