@@ -137,7 +137,7 @@ func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string,
 //
 // Its receipt examines each Go binary scanned, as pkg:generic/<name>, and finds
 // each statement that accepts what no binary reaches or gives no reason.
-func (r *VulnValidate) AcceptedBinaries(ws *Workspace) *Check { // vuln-validate (../../binaries.go:207:1)
+func (r *VulnValidate) AcceptedBinaries(ws *Workspace) *Check { // vuln-validate (../../binaries.go:214:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("acceptedBinaries")
 	q = q.Arg("ws", ws)
@@ -148,7 +148,7 @@ func (r *VulnValidate) AcceptedBinaries(ws *Workspace) *Check { // vuln-validate
 // Binaries returns the packages whose prebuilt binaries the workspace pins,
 // each checked by a check of its own: every Wolfi package a YAML or Go file
 // pins, and every file of a GitHub release one pins.
-func (r *VulnValidate) Binaries(ws *Workspace) *VulnValidatePrebuiltPackages { // vuln-validate (../../binaries.go:52:1)
+func (r *VulnValidate) Binaries(ws *Workspace) *VulnValidatePrebuiltPackages { // vuln-validate (../../binaries.go:53:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("binaries")
 	q = q.Arg("ws", ws)
@@ -1146,7 +1146,7 @@ func (r *VulnValidateImageVulnerability) AsNode() Node {
 }
 
 // PrebuiltPackage is one package whose prebuilt binaries the workspace pins.
-type VulnValidatePrebuiltPackage struct { // vuln-validate (../../binaries.go:125:6)
+type VulnValidatePrebuiltPackage struct { // vuln-validate (../../binaries.go:126:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -1168,7 +1168,7 @@ func (r *VulnValidatePrebuiltPackage) WithGraphQLQuery(q *querybuilder.Selection
 }
 
 // Database is the vulnerability database the caller gives, if any.
-func (r *VulnValidatePrebuiltPackage) Database() *Directory { // vuln-validate (../../binaries.go:135:2)
+func (r *VulnValidatePrebuiltPackage) Database() *Directory { // vuln-validate (../../binaries.go:136:2)
 	q := r.query.Select("database")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -1231,7 +1231,7 @@ func (r *VulnValidatePrebuiltPackage) UnmarshalJSON(bs []byte) error {
 
 // Pinned is what the workspace pins of it: a Wolfi package as name=version,
 // and a release's file as its URL and digest, url@sha256:digest.
-func (r *VulnValidatePrebuiltPackage) Pinned(ctx context.Context) ([]string, error) { // vuln-validate (../../binaries.go:130:2)
+func (r *VulnValidatePrebuiltPackage) Pinned(ctx context.Context) ([]string, error) { // vuln-validate (../../binaries.go:131:2)
 	q := r.query.Select("pinned")
 
 	var response []string
@@ -1241,7 +1241,7 @@ func (r *VulnValidatePrebuiltPackage) Pinned(ctx context.Context) ([]string, err
 }
 
 // Purl is the package's Package URL, without a version.
-func (r *VulnValidatePrebuiltPackage) Purl(ctx context.Context) (string, error) { // vuln-validate (../../binaries.go:127:2)
+func (r *VulnValidatePrebuiltPackage) Purl(ctx context.Context) (string, error) { // vuln-validate (../../binaries.go:128:2)
 	if r.purl != nil {
 		return *r.purl, nil
 	}
@@ -1255,7 +1255,7 @@ func (r *VulnValidatePrebuiltPackage) Purl(ctx context.Context) (string, error) 
 
 // Statements holds what the workspace's OpenVEX documents accept of any
 // binary, as JSON.
-func (r *VulnValidatePrebuiltPackage) Statements(ctx context.Context) (string, error) { // vuln-validate (../../binaries.go:133:2)
+func (r *VulnValidatePrebuiltPackage) Statements(ctx context.Context) (string, error) { // vuln-validate (../../binaries.go:134:2)
 	if r.statements != nil {
 		return *r.statements, nil
 	}
@@ -1283,8 +1283,14 @@ func (r *VulnValidatePrebuiltPackage) Statements(ctx context.Context) (string, e
 //
 // Its receipt examines the package at each version pinned, and each Go binary
 // in it, as pkg:generic/<name>, and finds each vulnerability a binary reaches
-// that fails. A package with no Go binary has none to find.
-func (r *VulnValidatePrebuiltPackage) Vulnerabilities() *Check { // vuln-validate (../../binaries.go:157:1)
+// that fails. A package with no Go binary has none to find. A release's archive is
+// unpacked, and one of a kind that nothing here unpacks could not run. An archive
+// inside another isn't opened.
+//
+// What a binary in an archive reaches does not fail: the project that released it built
+// it, and nothing but its next release can help. A note for each such binary lists it.
+// Another names an archive with no Go binary, and one an archive's own archives.
+func (r *VulnValidatePrebuiltPackage) Vulnerabilities() *Check { // vuln-validate (../../binaries.go:164:1)
 	q := r.query.Select("vulnerabilities")
 
 	return new(Check).WithGraphQLQuery(q)
@@ -1298,7 +1304,7 @@ func (r *VulnValidatePrebuiltPackage) AsNode() Node {
 
 // PrebuiltPackages are the packages whose prebuilt binaries the workspace
 // pins, keyed by Package URL, without a version.
-type VulnValidatePrebuiltPackages struct { // vuln-validate (../../binaries.go:89:6)
+type VulnValidatePrebuiltPackages struct { // vuln-validate (../../binaries.go:90:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -1329,7 +1335,7 @@ func (r *VulnValidatePrebuiltPackages) WithGraphQLQuery(q *querybuilder.Selectio
 // the files they are read from, so its check depends on nothing but this
 // package's pins, the statements and the database, if one is given. Another pin
 // moving leaves its scan cached.
-func (r *VulnValidatePrebuiltPackages) Get(key string) *VulnValidatePrebuiltPackage { // vuln-validate (../../binaries.go:108:1)
+func (r *VulnValidatePrebuiltPackages) Get(key string) *VulnValidatePrebuiltPackage { // vuln-validate (../../binaries.go:109:1)
 	q := r.query.Select("get")
 	q = q.Arg("key", key)
 

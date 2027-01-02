@@ -118,7 +118,7 @@ func prunedDocuments(
 func foundIn(
 	ctx context.Context, database *dagger.Directory, workspace tree.Tree,
 ) ([]finding, map[lockKind]judgedLocks, error) {
-	_, binaries, err := binaryFindings(ctx, database, workspace)
+	binaries, err := binaryFindings(ctx, database, workspace)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -133,7 +133,7 @@ func foundIn(
 		return nil, nil, err
 	}
 
-	return binaries, map[lockKind]judgedLocks{crateKind: *crates, npmKind: *npm}, nil
+	return binaries.found, map[lockKind]judgedLocks{crateKind: *crates, npmKind: *npm}, nil
 }
 
 // prune drops from doc's not_affected statements each product whose
