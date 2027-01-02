@@ -1,0 +1,154 @@
+SPDX-FileCopyrightText: 2026 Khris Richardson
+SPDX-License-Identifier: Apache-2.0
+
+A repository where all is in order, for Outside to run each check on. A check that needs
+another input to have something to judge gets it here.
+
+REUSE-IgnoreStart
+-- .github/workflows/test.yaml --
+# SPDX-FileCopyrightText: 2026 Tidy
+# SPDX-License-Identifier: MIT-0
+name: test
+on:
+  pull_request:
+permissions: {}
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-24.04
+    steps:
+    - name: say
+      run: echo tidy
+-- .golangci.yml --
+# SPDX-FileCopyrightText: 2026 Tidy
+# SPDX-License-Identifier: MIT-0
+
+# The linters that golangci-lint runs by default are enough for one function.
+version: "2"
+-- LICENSES/MIT-0.txt --
+MIT No Attribution
+
+Copyright 2026 Tidy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this
+software and associated documentation files (the "Software"), to deal in the Software
+without restriction, including without limitation the rights to use, copy, modify,
+merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE
+OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+-- README.md --
+<!--
+SPDX-FileCopyrightText: 2026 Tidy
+SPDX-License-Identifier: MIT-0
+-->
+
+# Tidy
+
+A library that has one function.
+
+```sh
+go get example.com/tidy
+```
+-- REUSE.toml --
+version = 1
+
+[[annotations]]
+path = ["dagger.lock", "dagger.toml", "go.mod", "package.json", "package-lock.json"]
+SPDX-FileCopyrightText = "2026 Tidy"
+SPDX-License-Identifier = "MIT-0"
+-- go.mod --
+module example.com/tidy
+
+go 1.26.0
+-- package-lock.json --
+{
+  "name": "tidy",
+  "version": "1.0.0",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "tidy",
+      "version": "1.0.0",
+      "license": "MIT-0",
+      "devDependencies": {
+        "isarray": "2.0.5"
+      }
+    },
+    "node_modules/isarray": {
+      "version": "2.0.5",
+      "resolved": "https://registry.npmjs.org/isarray/-/isarray-2.0.5.tgz",
+      "integrity": "sha512-xHjhDr3cNBK0BzdUJSPXZntQUx/mwMS5Rw4A7lPJ90XGAO6ISP/ePDNuo0vhqOZU+UD5JoodwCAAoZQd3FeAKw==",
+      "dev": true,
+      "license": "MIT"
+    }
+  }
+}
+-- package.json --
+{
+  "name": "tidy",
+  "version": "1.0.0",
+  "license": "MIT-0",
+  "private": true,
+  "devDependencies": {
+    "isarray": "2.0.5"
+  }
+}
+-- say/action.yaml --
+# SPDX-FileCopyrightText: 2026 Tidy
+# SPDX-License-Identifier: MIT-0
+name: say
+description: Say a word.
+inputs:
+  word:
+    description: The word.
+    required: true
+runs:
+  using: composite
+  steps:
+  - name: say
+    shell: bash
+    env:
+      WORD: ${{ inputs.word }}
+    run: echo "$WORD"
+-- tidy.go --
+// SPDX-FileCopyrightText: 2026 Tidy
+// SPDX-License-Identifier: MIT-0
+
+// Package tidy doubles numbers.
+package tidy
+
+// Double returns n twice.
+func Double(n int) int { return n + n }
+-- tidy.sh --
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 Tidy
+# SPDX-License-Identifier: MIT-0
+echo tidy
+-- tools.yaml --
+# SPDX-FileCopyrightText: 2026 Tidy
+# SPDX-License-Identifier: MIT-0
+shellcheck: v0.12.0@sha256:11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e # pin: pkg:github/koalaman/shellcheck?file_name=shellcheck-*.linux.x86_64.tar.gz
+-- update-policy.yaml --
+# SPDX-FileCopyrightText: 2026 Tidy
+# SPDX-License-Identifier: MIT-0
+minimumReleaseAge: 3 days
+-- verification.yaml --
+# SPDX-FileCopyrightText: 2026 Tidy
+# SPDX-License-Identifier: MIT-0
+apiVersion: v1alpha1
+kind: ImageVerificationConfig
+rules:
+# ShellCheck's releases are not signed.
+- image: github.com/koalaman/shellcheck
+  skip: true
+# REUSE-IgnoreEnd
