@@ -163,6 +163,7 @@ func TestPrune(t *testing.T) {
 	}
 }
 
+<<<<<<< 5f13890c206fb7f1c069b097bf6446dca144f3ab
 // A policy whose every rule was dropped is read again, as one that holds none, and a second
 // prune leaves it as it is. One with no list of rules is refused, since it may be misspelled.
 func TestPruneToNone(t *testing.T) {
@@ -190,6 +191,27 @@ func TestPruneToNone(t *testing.T) {
 		_, err := policy.Read([]string{file}, func(string) (string, error) { return contents, nil })
 		if err == nil || !strings.Contains(err.Error(), file+" has no") {
 			t.Errorf("Read = %v, want %q refused", err, contents)
+=======
+// TestPrune_Every checks that Read takes a policy that Prune dropped every rule of, which the
+// generator reads the next time it runs, and still refuses one that has no list of rules.
+func TestPrune_Every(t *testing.T) {
+	pruned, dropped, err := policy.Prune(pruneInput, func(policy.Rule) bool { return false })
+	if err != nil || len(dropped) != 3 {
+		t.Fatalf("Prune dropped %d rules, %v; want all 3", len(dropped), err)
+	}
+
+	head, _, _ := strings.Cut(pruneInput, "rules:")
+
+	for contents, refused := range map[string]bool{
+		pruned: false, head + "rules: []\n": false, head: true, head + "rules:\n": true,
+		"kind: Other\nrules: []\n": true, "": true,
+	} {
+		rules, err := policy.Read([]string{"verification.yaml"}, func(string) (string, error) {
+			return contents, nil
+		})
+		if (err != nil) != refused || len(rules) != 0 {
+			t.Errorf("Read of %q = %v, %v; want it refused: %t", contents, rules, err, refused)
+>>>>>>> b1eaed41bde4539fd215143e84d7575b34914061
 		}
 	}
 }

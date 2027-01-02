@@ -457,9 +457,14 @@ func Image(p *khrespins.Pin) (image, ref string, ok bool) {
 // that name no image, as NamesNone says. A node's policy may end with one that
 // denies every other image, or skip every image to leave that node unverified,
 // and neither says who signs a pin: verifying one already fails when no rule
+<<<<<<< 5f13890c206fb7f1c069b097bf6446dca144f3ab
 // names it, saying which file to name it in. A file whose list of rules is empty,
 // as cosign-transform/policy leaves one when nothing pinned needs a rule, has none,
 // and one without the list is refused.
+=======
+// names it, saying which file to name it in.
+// A file with an empty list of rules has none; one with no list is refused.
+>>>>>>> b1eaed41bde4539fd215143e84d7575b34914061
 func Read(files []string, read func(file string) (string, error)) ([]Rule, error) {
 	var rules []Rule
 
@@ -474,8 +479,14 @@ func Read(files []string, read func(file string) (string, error)) ([]Rule, error
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
 
+<<<<<<< 5f13890c206fb7f1c069b097bf6446dca144f3ab
 		if found == nil {
 			return nil, errors.New(file + " has no ImageVerificationConfig with a list of rules")
+=======
+		if len(found) == 0 && !statesNone(contents) {
+			return nil, errors.New(file + " has no ImageVerificationConfig rules: " +
+				"one that is to have none says rules: []")
+>>>>>>> b1eaed41bde4539fd215143e84d7575b34914061
 		}
 
 		for i := range found {
@@ -486,6 +497,27 @@ func Read(files []string, read func(file string) (string, error)) ([]Rule, error
 	}
 
 	return rules, nil
+}
+
+// statesNone reports whether contents, which Parse reads, holds an ImageVerificationConfig
+// whose list of rules is there and empty, as Prune leaves one that it drops every rule of.
+func statesNone(contents string) bool {
+	dec := yaml.NewDecoder(bytes.NewBufferString(contents))
+
+	for {
+		var doc struct {
+			Kind  string    `yaml:"kind"`
+			Rules yaml.Node `yaml:"rules"`
+		}
+
+		if err := dec.Decode(&doc); err != nil {
+			return false
+		}
+
+		if doc.Kind == Kind && doc.Rules.Kind == yaml.SequenceNode && len(doc.Rules.Content) == 0 {
+			return true
+		}
+	}
 }
 
 // NamesNone reports whether r names no image and no signer: it denies or skips
