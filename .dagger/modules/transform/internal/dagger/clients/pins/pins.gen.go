@@ -128,10 +128,10 @@ func (r *Pins) AdvisoriesEdited(ws *Workspace) *Check { // pins (../../advisorie
 // never may. A file is downloaded and hashed, and refused when its bytes are not what the
 // report, GitHub or a checksum file of the release says.
 //
-// A version alone is that of a Wolfi or npm package, a crate, or a Git tag. It
-// moves when its source has it: Wolfi's signed index for every architecture, npm's
-// registry, the crates.io index, or the repository. One its publisher withdrew, as
-// npm deprecates and crates.io yanks, is refused. Such a pin holds nothing that
+// A version alone is that of a Wolfi, npm or Python package, a crate, or a Git tag.
+// It moves when its source has it: Wolfi's signed index for every architecture, npm's
+// registry, the crates.io index, PyPI, or the repository. One its publisher withdrew, as
+// npm deprecates and crates.io and PyPI yank, is refused. Such a pin holds nothing that
 // fixes its content, though its source may publish a checksum, so clean says of it
 // that the version is published, and not that its content was checked.
 //

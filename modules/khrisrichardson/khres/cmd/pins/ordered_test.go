@@ -21,18 +21,18 @@ import (
 	"dagger/pins/updates"
 )
 
-// pypi is osv.dev's name for the packages of PyPI.
-const pypi = "PyPI"
+// rubyGems is osv.dev's name for the packages of RubyGems.
+const rubyGems = "RubyGems"
 
 // numbered is an ecosystem with an order of its own: its versions are an r and a number.
 var numbered = marked.OSV{
-	Ecosystem: pypi,
+	Ecosystem: rubyGems,
 	Packages: func(pin *marker.Pin) (string, bool) {
 		if _, elsewhere := marker.OtherRegistry(pin.Purl); elsewhere {
 			return "", false
 		}
 
-		return strings.CutPrefix(pin.Purl, "pkg:pypi/")
+		return strings.CutPrefix(pin.Purl, "pkg:gem/")
 	},
 	Order: func(a, b string) (int, error) {
 		first, err := strconv.Atoi(strings.TrimPrefix(a, "r"))
@@ -56,7 +56,7 @@ var numbered = marked.OSV{
 func init() {
 	numbered.RegisterOrder()
 	advisories.Register(&advisories.Source{
-		Name: "python", Files: marked.Files, Find: numbered.Packages.Find, Outputs: marked.Floors,
+		Name: "ruby", Files: marked.Files, Find: numbered.Packages.Find, Outputs: marked.Floors,
 		Marks: numbered.Packages.Marks, Pinned: numbered.Packages.Pinned, Fetch: numbered.Fetch,
 		RaiseWithin: numbered.RaiseWithin, Unread: numbered.Unread,
 	})
@@ -64,9 +64,9 @@ func init() {
 
 // numberedRecord is an advisories file with one vulnerability of my-tool, which names a version
 // that numbered can't read too.
-const numberedRecord = `{"asked": {"python": ["my-tool"]}, "python": {"vulnerabilities": [{
-  "id": "PYSEC-1", "affected": [{
-    "package": {"ecosystem": "PyPI", "name": "my-tool"},
+const numberedRecord = `{"asked": {"ruby": ["my-tool"]}, "ruby": {"vulnerabilities": [{
+  "id": "GHSA-1", "affected": [{
+    "package": {"ecosystem": "RubyGems", "name": "my-tool"},
     "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "r10"}]}],
     "versions": ["2004d"]
   }]}]}}`
@@ -76,8 +76,8 @@ const numberedRecord = `{"asked": {"python": ["my-tool"]}, "python": {"vulnerabi
 func TestHeldFixes_Ordered(t *testing.T) {
 	const (
 		file     = "a/tools.yaml"
-		pin      = "a: r9 # pin: pkg:pypi/my-tool\n"
-		approval = "packageRules:\n- description: planted\n  matchDepNames: ['pkg:pypi/*']\n" +
+		pin      = "a: r9 # pin: pkg:gem/my-tool\n"
+		approval = "packageRules:\n- description: planted\n  matchDepNames: ['pkg:gem/*']\n" +
 			"  dependencyDashboardApproval: true\n"
 	)
 
@@ -96,7 +96,7 @@ func TestHeldFixes_Ordered(t *testing.T) {
 
 	got, err = of(pin, approval)
 	if err != nil || len(got.Held) != 1 || len(got.Edits) != 0 ||
-		!strings.Contains(got.Held[0].Message, "my-tool r9 has PYSEC-1, which r10 fixes") {
+		!strings.Contains(got.Held[0].Message, "my-tool r9 has GHSA-1, which r10 fixes") {
 		t.Errorf("Of, waiting for approval = %+v, %v; want the fix held", got, err)
 	}
 
@@ -104,7 +104,7 @@ func TestHeldFixes_Ordered(t *testing.T) {
 		t.Errorf("Of a pin of latest = %+v; want an error", got)
 	}
 
-	elsewhere := strings.Replace(pin, "my-tool", "my-tool?repository_url="+pythonMirror, 1)
+	elsewhere := strings.Replace(pin, "my-tool", "my-tool?repository_url="+gemMirror, 1)
 	if got, err = of(elsewhere, ""); err != nil || got.Judged || len(got.Edits) != 0 {
 		t.Errorf("Of a pin of another registry = %+v, %v; want nothing judged", got, err)
 	}
@@ -117,7 +117,7 @@ func TestHeldFixes_Unordered(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if want := []string{"python my-tool 2004d of PYSEC-1"}; !slices.Equal(got.Unread, want) {
+	if want := []string{"ruby my-tool 2004d of GHSA-1"}; !slices.Equal(got.Unread, want) {
 		t.Errorf("Unread = %q; want %q", got.Unread, want)
 	}
 }

@@ -23,6 +23,7 @@ require (
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/mvdan/sh/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/npm/cli/pkg/pins v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/pypi/warehouse/pkg/pins v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/rhysd/actionlint/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/pins v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg v0.0.0-00010101000000-000000000000
@@ -55,6 +56,8 @@ require (
 	github.com/antlr4-go/antlr/v4 v4.13.1 // indirect
 	github.com/apparentlymart/go-textseg/v15 v15.0.0 // indirect
 	github.com/apparentlymart/go-textseg/v17 v17.0.1 // indirect
+	github.com/aquasecurity/go-pep440-version v0.0.1 // indirect
+	github.com/aquasecurity/go-version v0.0.1 // indirect
 	github.com/blang/semver/v4 v4.0.0 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/chainguard-dev/clog v1.8.1 // indirect
@@ -151,6 +154,7 @@ require (
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
+	golang.org/x/xerrors v0.0.0-20231012003039-104605ab7028 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20261208174415-ec42e8b014cb // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261208174415-ec42e8b014cb // indirect
 	google.golang.org/grpc v1.86.0 // indirect
@@ -186,6 +190,7 @@ replace (
 	github.com/khrisrichardson/khres/modules/mvdan/sh/pkg => ../../../modules/mvdan/sh/pkg
 	github.com/khrisrichardson/khres/modules/npm/cli => ../../../modules/npm/cli
 	github.com/khrisrichardson/khres/modules/npm/cli/pkg/pins => ../../../modules/npm/cli/pkg/pins
+	github.com/khrisrichardson/khres/modules/pypi/warehouse/pkg/pins => ../../../modules/pypi/warehouse/pkg/pins
 	github.com/khrisrichardson/khres/modules/rhysd/actionlint/pkg => ../../../modules/rhysd/actionlint/pkg
 	github.com/khrisrichardson/khres/modules/rust-lang/cargo => ../../../modules/rust-lang/cargo
 	github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/pins => ../../../modules/rust-lang/cargo/pkg/pins

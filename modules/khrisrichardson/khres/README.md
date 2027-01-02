@@ -1002,11 +1002,11 @@ Package registry says what kind of registry the packages of each type of purl
 are of: which is the public one, and how Renovate looks a package up there or in
 another of the kind.
 
-npm's, crates.io and Wolfi's are registered here. A package that pins what
-another registry has, such as PyPI's, registers it with Register in its init, so
-a program that imports it reads and moves those pins as it does these. Images,
-Go modules and what a Git server holds have no one registry, and are looked up
-in a way of their own.
+npm's, crates.io, PyPI and Wolfi's are registered here. A package that pins what
+another registry has, such as RubyGems', registers it with Register in its init,
+so a program that imports it reads and moves those pins as it does these.
+Images, Go modules and what a Git server holds have no one registry, and are
+looked up in a way of their own.
 
 </details>
 
