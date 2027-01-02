@@ -7,7 +7,9 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"slices"
+	"strings"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -35,27 +37,82 @@ func Governing(rules []Rule, refs []string) []Rule {
 
 // Prune returns contents, a file holding an ImageVerificationConfig, keeping
 // only the rules keep reports true for, each with the comment above it, and
-// the rules that it drops. A rule is seen as Parse reads it, with its Line.
+// the rules that it drops. Every document is kept, and only those of that kind
+// have rules. A rule is seen as Parse reads it, with its Line.
 func Prune(contents string, keep func(Rule) bool) (pruned string, dropped []Rule, err error) {
-	var doc yaml.Node
-	if parseErr := yaml.Unmarshal([]byte(contents), &doc); parseErr != nil {
-		return "", nil, fmt.Errorf("read the policy: %w", parseErr)
+	documents, err := documentsOf(contents)
+	if err != nil {
+		return "", nil, err
 	}
 
-	if doc.Kind != yaml.DocumentNode || doc.Content[0].Kind != yaml.MappingNode {
-		return "", nil, errors.New("not one YAML mapping")
+	found := false
+
+	for _, doc := range documents {
+		if kind := field(doc.Content[0], "kind"); kind == nil || kind.Value != Kind {
+			continue
+		}
+
+		found = true
+
+		taken, pruneErr := pruneDocument(doc.Content[0], keep)
+		if pruneErr != nil {
+			return "", nil, pruneErr
+		}
+
+		dropped = append(dropped, taken...)
 	}
 
-	rules := field(doc.Content[0], "rules")
+	if !found {
+		return "", nil, errors.New("no " + Kind + " document")
+	}
+
+	if len(dropped) == 0 {
+		return contents, nil, nil
+	}
+
+	pruned, err = written(documents)
+	if err != nil {
+		return "", nil, err
+	}
+
+	return pruned, dropped, nil
+}
+
+// documentsOf returns each YAML document of contents.
+func documentsOf(contents string) ([]*yaml.Node, error) {
+	var documents []*yaml.Node
+
+	dec := yaml.NewDecoder(strings.NewReader(contents))
+
+	for {
+		var doc yaml.Node
+
+		err := dec.Decode(&doc)
+		if errors.Is(err, io.EOF) {
+			return documents, nil
+		}
+
+		if err != nil {
+			return nil, fmt.Errorf("read the policy: %w", err)
+		}
+
+		documents = append(documents, &doc)
+	}
+}
+
+// pruneDocument leaves in config, an ImageVerificationConfig, only the rules keep reports
+// true for, and returns the others.
+func pruneDocument(config *yaml.Node, keep func(Rule) bool) (dropped []Rule, err error) {
+	rules := field(config, "rules")
 	if rules == nil || rules.Kind != yaml.SequenceNode {
-		return "", nil, errors.New("no rules sequence")
+		return nil, errors.New("no rules sequence")
 	}
 
 	kept := rules.Content[:0]
 	for _, n := range rules.Content {
 		var r Rule
-		if err = n.Decode(&r); err != nil {
-			return "", nil, fmt.Errorf("line %d: %w", n.Line, err)
+		if err := n.Decode(&r); err != nil {
+			return nil, fmt.Errorf("line %d: %w", n.Line, err)
 		}
 
 		r.Line = n.Line
@@ -68,31 +125,38 @@ func Prune(contents string, keep func(Rule) bool) (pruned string, dropped []Rule
 		dropped = append(dropped, r)
 	}
 
-	if len(dropped) == 0 {
-		return contents, nil, nil
-	}
-
 	rules.Content = kept
 
+	return dropped, nil
+}
+
+// written returns documents as one YAML file.
+func written(documents []*yaml.Node) (string, error) {
 	var b bytes.Buffer
 
 	enc := yaml.NewEncoder(&b)
 	enc.SetIndent(2)
 	enc.CompactSeqIndent()
 
-	if encErr := enc.Encode(&doc); encErr != nil {
-		return "", nil, fmt.Errorf("write the policy: %w", encErr)
+	for _, doc := range documents {
+		if err := enc.Encode(doc); err != nil {
+			return "", fmt.Errorf("write the policy: %w", err)
+		}
 	}
 
-	if closeErr := enc.Close(); closeErr != nil {
-		return "", nil, fmt.Errorf("write the policy: %w", closeErr)
+	if err := enc.Close(); err != nil {
+		return "", fmt.Errorf("write the policy: %w", err)
 	}
 
-	return b.String(), dropped, nil
+	return b.String(), nil
 }
 
-// field returns the value of key in the mapping m, or nil.
+// field returns the value of key in m, or nil when m has none or is no mapping.
 func field(m *yaml.Node, key string) *yaml.Node {
+	if m.Kind != yaml.MappingNode {
+		return nil
+	}
+
 	for pair := range slices.Chunk(m.Content, 2) {
 		if pair[0].Value == key {
 			return pair[1]
