@@ -38,8 +38,8 @@ github.com/containerd/typeurl/v2 v2.3.0 h1:HZHPhRWo5XMy3QGQoPrUzbW/2ckwjfweHmOwl
 github.com/containerd/typeurl/v2 v2.3.0/go.mod h1:Qk+PAdUYArVj41TnGi6rJ+48RF0PkcTc4i/taoBcK0w=
 github.com/containernetworking/cni v1.3.1 h1:gnHlU/YC1bJcS+CSh+pYQKeuu4O4gsMGW1NMaLhkzW4=
 github.com/containernetworking/cni v1.3.1/go.mod h1:OtVXL0yXMfQb+p93OC/vRuhjpxsO1gAV0smjt28UQUQ=
-github.com/coreos/go-systemd/v22 v22.7.0 h1:LAEzFkke61DFROc7zNLX/WA2i5J8gYqe0rSj9KI28KA=
-github.com/coreos/go-systemd/v22 v22.7.0/go.mod h1:xNUYtjHu2EDXbsxz1i41wouACIwT7Ybq9o0BQhMwD0w=
+github.com/coreos/go-systemd/v22 v22.8.0 h1:EuPbtHLmGxPxfWLDAk6XTeqaOvXaHgGCGEL1WNqqRdo=
+github.com/coreos/go-systemd/v22 v22.8.0/go.mod h1:tqA498xu2/LHDsQ08pn/Q8fKV27O/eO4dnARBmEXF44=
 github.com/cosi-project/runtime v1.17.1 h1:N4yr9QbUPivm5joJR6mR7Jtd/uTAgsXpcsXKacPIA6k=
 github.com/cosi-project/runtime v1.17.1/go.mod h1:JiSn2h1RyCPR1CvCbw7O2puw7KeGBBchhZMlnNrO0M0=
 github.com/dagger/otel-go v1.47.1-0.20261124213443-e79f0e10530f h1:LVykN7xcy6nPy994Qlv23kfUYHE/tG1zFyKB0TArOkA=

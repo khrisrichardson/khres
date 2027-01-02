@@ -2,7 +2,7 @@
   "version": "v1",
   "config": {
     "name": "pinned.go",
-    "checksum": "sha256-Q/QOUvviVAXUfIhPQWpkuxqF/uRqGqkH6044G/zeokY="
+    "checksum": "sha256-pKNUXO47xkIKjzJTtYgyb2GJ777G6UWpsTROdkFK1HY="
   },
   "contents": {
     "keyring": [],
@@ -175,8 +175,8 @@
       },
       {
         "name": "glibc-2.44",
-        "url": "https://apk.cgr.dev/chainguard/x86_64/glibc-2.44-2.44-r39.apk",
-        "version": "2.44-r39",
+        "url": "https://apk.cgr.dev/chainguard/x86_64/glibc-2.44-2.44-r43.apk",
+        "version": "2.44-r43",
         "architecture": "x86_64",
         "signature": {
           "range": "",
@@ -190,12 +190,12 @@
           "range": "",
           "checksum": ""
         },
-        "checksum": "Q16oolvckQcDnjlnYImJQxBNDxnJQ="
+        "checksum": "Q1kbaIlA4d7hY0UEl7LL7uPjm/eAE="
       },
       {
         "name": "glibc-2.44-locale-posix",
-        "url": "https://apk.cgr.dev/chainguard/x86_64/glibc-2.44-locale-posix-2.44-r39.apk",
-        "version": "2.44-r39",
+        "url": "https://apk.cgr.dev/chainguard/x86_64/glibc-2.44-locale-posix-2.44-r43.apk",
+        "version": "2.44-r43",
         "architecture": "x86_64",
         "signature": {
           "range": "",
@@ -209,7 +209,7 @@
           "range": "",
           "checksum": ""
         },
-        "checksum": "Q1QUHfst2xtBGn58A5Uz7huekkGxs="
+        "checksum": "Q1mwyNUYfoW7CwcgBBx8ZqE4Q/tS0="
       },
       {
         "name": "icu79-data-full",
@@ -232,8 +232,8 @@
       },
       {
         "name": "ld-linux-2.44",
-        "url": "https://apk.cgr.dev/chainguard/x86_64/ld-linux-2.44-2.44-r39.apk",
-        "version": "2.44-r39",
+        "url": "https://apk.cgr.dev/chainguard/x86_64/ld-linux-2.44-2.44-r43.apk",
+        "version": "2.44-r43",
         "architecture": "x86_64",
         "signature": {
           "range": "",
@@ -247,7 +247,7 @@
           "range": "",
           "checksum": ""
         },
-        "checksum": "Q1EtZyyO/Smp+bPCupkZEabvU85MM="
+        "checksum": "Q19+V1HsZCtxLoFXPn49x2YmVHwDM="
       },
       {
         "name": "libbrotlicommon1",
@@ -308,8 +308,8 @@
       },
       {
         "name": "libcrypt1-2.44",
-        "url": "https://apk.cgr.dev/chainguard/x86_64/libcrypt1-2.44-2.44-r39.apk",
-        "version": "2.44-r39",
+        "url": "https://apk.cgr.dev/chainguard/x86_64/libcrypt1-2.44-2.44-r43.apk",
+        "version": "2.44-r43",
         "architecture": "x86_64",
         "signature": {
           "range": "",
@@ -323,12 +323,12 @@
           "range": "",
           "checksum": ""
         },
-        "checksum": "Q1PM3DKpzv6MQ5sFt4g7zL9GzlUDU="
+        "checksum": "Q1VV/fIRZiT4yX1kGXkQ5i6IFa9yM="
       },
       {
         "name": "libgcc",
-        "url": "https://apk.cgr.dev/chainguard/x86_64/libgcc-16.2.0-r5.apk",
-        "version": "16.2.0-r5",
+        "url": "https://apk.cgr.dev/chainguard/x86_64/libgcc-16.2.0-r6.apk",
+        "version": "16.2.0-r6",
         "architecture": "x86_64",
         "signature": {
           "range": "",
@@ -342,7 +342,7 @@
           "range": "",
           "checksum": ""
         },
-        "checksum": "Q1u+PM7EtOrS8BQarHdsB57bgL/qo="
+        "checksum": "Q1Poz6jmGpb3IDUMXOBWPm6VtP+DA="
       },
       {
         "name": "libicu79",
@@ -479,8 +479,8 @@
       },
       {
         "name": "npm-12",
-        "url": "https://apk.cgr.dev/chainguard/x86_64/npm-12-12.2.3-r6.apk",
-        "version": "12.2.3-r6",
+        "url": "https://apk.cgr.dev/chainguard/x86_64/npm-12-12.2.3-r7.apk",
+        "version": "12.2.3-r7",
         "architecture": "x86_64",
         "signature": {
           "range": "",
@@ -494,12 +494,12 @@
           "range": "",
           "checksum": ""
         },
-        "checksum": "Q1dWinDCFOeuJwTH7mFcMvL1WkjU4="
+        "checksum": "Q1MwGqjj7Z4T7e9Vb5yD6jr4uqgnA="
       },
       {
         "name": "openssl-4.0-libcrypto",
-        "url": "https://apk.cgr.dev/chainguard/x86_64/openssl-4.0-libcrypto-4.0.5_git20261222-r0.apk",
-        "version": "4.0.5_git20261222-r0",
+        "url": "https://apk.cgr.dev/chainguard/x86_64/openssl-4.0-libcrypto-4.0.5_git20261229-r0.apk",
+        "version": "4.0.5_git20261229-r0",
         "architecture": "x86_64",
         "signature": {
           "range": "",
@@ -513,12 +513,12 @@
           "range": "",
           "checksum": ""
         },
-        "checksum": "Q1KoEFJwUisfldNEb4EKyXxbn+Eb4="
+        "checksum": "Q1RaF0H0NnNSyr6tgHnaYeQ3rf9BY="
       },
       {
         "name": "openssl-4.0-libssl",
-        "url": "https://apk.cgr.dev/chainguard/x86_64/openssl-4.0-libssl-4.0.5_git20261222-r0.apk",
-        "version": "4.0.5_git20261222-r0",
+        "url": "https://apk.cgr.dev/chainguard/x86_64/openssl-4.0-libssl-4.0.5_git20261229-r0.apk",
+        "version": "4.0.5_git20261229-r0",
         "architecture": "x86_64",
         "signature": {
           "range": "",
@@ -532,7 +532,7 @@
           "range": "",
           "checksum": ""
         },
-        "checksum": "Q18jZNG7C5FwYht0nTZILYZYOEH/M="
+        "checksum": "Q1Q+JAxOEXE+2Wl/rd0ZcH47dPvKc="
       },
       {
         "name": "openssl-provider-legacy-allowed",
@@ -802,8 +802,8 @@
       },
       {
         "name": "glibc-2.44",
-        "url": "https://apk.cgr.dev/chainguard/aarch64/glibc-2.44-2.44-r39.apk",
-        "version": "2.44-r39",
+        "url": "https://apk.cgr.dev/chainguard/aarch64/glibc-2.44-2.44-r43.apk",
+        "version": "2.44-r43",
         "architecture": "aarch64",
         "signature": {
           "range": "",
@@ -817,12 +817,12 @@
           "range": "",
           "checksum": ""
         },
-        "checksum": "Q1q44aM9caO5GGI3Kp0jkb/GEW9gk="
+        "checksum": "Q16EnNoIeaQ3l+5A06BZZfhfwioY4="
       },
       {
         "name": "glibc-2.44-locale-posix",
-        "url": "https://apk.cgr.dev/chainguard/aarch64/glibc-2.44-locale-posix-2.44-r39.apk",
-        "version": "2.44-r39",
+        "url": "https://apk.cgr.dev/chainguard/aarch64/glibc-2.44-locale-posix-2.44-r43.apk",
+        "version": "2.44-r43",
         "architecture": "aarch64",
         "signature": {
           "range": "",
@@ -836,7 +836,7 @@
           "range": "",
           "checksum": ""
         },
-        "checksum": "Q1JHG4BajG0Uxo/GNW2ugxiYFnWK8="
+        "checksum": "Q1P/v62S5I/Mao92wxRdouw6gZL5M="
       },
       {
         "name": "icu79-data-full",
@@ -859,8 +859,8 @@
       },
       {
         "name": "ld-linux-2.44",
-        "url": "https://apk.cgr.dev/chainguard/aarch64/ld-linux-2.44-2.44-r39.apk",
-        "version": "2.44-r39",
+        "url": "https://apk.cgr.dev/chainguard/aarch64/ld-linux-2.44-2.44-r43.apk",
+        "version": "2.44-r43",
         "architecture": "aarch64",
         "signature": {
           "range": "",
@@ -874,7 +874,7 @@
           "range": "",
           "checksum": ""
         },
-        "checksum": "Q1wQWnxXztemId8zPV6j0i+6z8lT8="
+        "checksum": "Q1wnv5kChj5zL/1p1owhpp2/x0zvI="
       },
       {
         "name": "libbrotlicommon1",
@@ -935,8 +935,8 @@
       },
       {
         "name": "libcrypt1-2.44",
-        "url": "https://apk.cgr.dev/chainguard/aarch64/libcrypt1-2.44-2.44-r39.apk",
-        "version": "2.44-r39",
+        "url": "https://apk.cgr.dev/chainguard/aarch64/libcrypt1-2.44-2.44-r43.apk",
+        "version": "2.44-r43",
         "architecture": "aarch64",
         "signature": {
           "range": "",
@@ -950,12 +950,12 @@
           "range": "",
           "checksum": ""
         },
-        "checksum": "Q19T4mF76eU/NIHJf2/oAXNar5h/4="
+        "checksum": "Q1oTUHkbLDSc1e7zqdM/vbfjP+lco="
       },
       {
         "name": "libgcc",
-        "url": "https://apk.cgr.dev/chainguard/aarch64/libgcc-16.2.0-r5.apk",
-        "version": "16.2.0-r5",
+        "url": "https://apk.cgr.dev/chainguard/aarch64/libgcc-16.2.0-r6.apk",
+        "version": "16.2.0-r6",
         "architecture": "aarch64",
         "signature": {
           "range": "",
@@ -969,7 +969,7 @@
           "range": "",
           "checksum": ""
         },
-        "checksum": "Q10K15B+liHs0BK45aBs5zGYbeKiA="
+        "checksum": "Q1ucEBA3inlXXJIc39eyIvhF9sMIY="
       },
       {
         "name": "libicu79",
@@ -1106,8 +1106,8 @@
       },
       {
         "name": "npm-12",
-        "url": "https://apk.cgr.dev/chainguard/aarch64/npm-12-12.2.3-r6.apk",
-        "version": "12.2.3-r6",
+        "url": "https://apk.cgr.dev/chainguard/aarch64/npm-12-12.2.3-r7.apk",
+        "version": "12.2.3-r7",
         "architecture": "aarch64",
         "signature": {
           "range": "",
@@ -1121,12 +1121,12 @@
           "range": "",
           "checksum": ""
         },
-        "checksum": "Q1/3kbCRMYig62OzXA2sJA6h6gLfk="
+        "checksum": "Q15KL0Wd9HhU328EORL6JE0mx91L4="
       },
       {
         "name": "openssl-4.0-libcrypto",
-        "url": "https://apk.cgr.dev/chainguard/aarch64/openssl-4.0-libcrypto-4.0.5_git20261222-r0.apk",
-        "version": "4.0.5_git20261222-r0",
+        "url": "https://apk.cgr.dev/chainguard/aarch64/openssl-4.0-libcrypto-4.0.5_git20261229-r0.apk",
+        "version": "4.0.5_git20261229-r0",
         "architecture": "aarch64",
         "signature": {
           "range": "",
@@ -1140,12 +1140,12 @@
           "range": "",
           "checksum": ""
         },
-        "checksum": "Q1+xS1Yu/cI8jHHfX2nwSrJP8HC+M="
+        "checksum": "Q1w1sgRMhYHZ/J6fDcYG58S0Y68QY="
       },
       {
         "name": "openssl-4.0-libssl",
-        "url": "https://apk.cgr.dev/chainguard/aarch64/openssl-4.0-libssl-4.0.5_git20261222-r0.apk",
-        "version": "4.0.5_git20261222-r0",
+        "url": "https://apk.cgr.dev/chainguard/aarch64/openssl-4.0-libssl-4.0.5_git20261229-r0.apk",
+        "version": "4.0.5_git20261229-r0",
         "architecture": "aarch64",
         "signature": {
           "range": "",
@@ -1159,7 +1159,7 @@
           "range": "",
           "checksum": ""
         },
-        "checksum": "Q1rEFV+wEGxYVdjRCgV1bbtC9X03I="
+        "checksum": "Q1an+hfGVritrlh/P45BBHxEosRbE="
       },
       {
         "name": "openssl-provider-legacy-allowed",

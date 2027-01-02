@@ -448,7 +448,7 @@
       "zstd"
     ]
   },
-  "askedOn": "2026-12-31",
+  "askedOn": "2027-01-02",
   "cargo": {
     "modified": "",
     "vulnerabilities": []
@@ -8812,7 +8812,7 @@
     ]
   },
   "wolfi": {
-    "modified": "Thu, 31 Dec 2026 07:19:18 GMT",
+    "modified": "Sat, 02 Jan 2027 01:17:36 GMT",
     "packages": {
       "buf": {
         "1.29.0-r0": [
@@ -10876,6 +10876,12 @@
           "CVE-2026-144684",
           "GHSA-67xj-gfww-g738",
           "GHSA-73q4-x9m2-5h2r"
+        ],
+        "12.2.3-r7": [
+          "CVE-2026-162274",
+          "CVE-2026-162277",
+          "GHSA-c2rc-mfgr-7g6v",
+          "GHSA-hp5p-9wvv-f553"
         ]
       },
       "shfmt": {

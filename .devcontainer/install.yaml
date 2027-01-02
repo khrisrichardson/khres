@@ -12,5 +12,5 @@ DAGGER_TOML_LINUX_ARM64: v1.0.0@sha256:3bd21392876d756babee16db158187a142f774a9c
 PACKAGES_WOLFI_DEV_OS_NAME_BASH: 5.3-r15 # pin: pkg:apk/wolfi/bash # kpt-set: ${https://packages.wolfi.dev/os?name=bash}
 PACKAGES_WOLFI_DEV_OS_NAME_CURL: 8.24.0-r0 # pin: pkg:apk/wolfi/curl # kpt-set: ${https://packages.wolfi.dev/os?name=curl}
 PACKAGES_WOLFI_DEV_OS_NAME_DOCKER_CLI: 29.10.2-r0 # pin: pkg:apk/wolfi/docker-cli # kpt-set: ${https://packages.wolfi.dev/os?name=docker-cli}
-PACKAGES_WOLFI_DEV_OS_NAME_GIT: 2.98.0-r0 # pin: pkg:apk/wolfi/git # kpt-set: ${https://packages.wolfi.dev/os?name=git}
+PACKAGES_WOLFI_DEV_OS_NAME_GIT: 2.98.0-r1 # pin: pkg:apk/wolfi/git # kpt-set: ${https://packages.wolfi.dev/os?name=git}
 PACKAGES_WOLFI_DEV_OS_NAME_LIBSTDC: 16.2.0-r5 # pin: pkg:apk/wolfi/libstdc++ # kpt-set: ${https://packages.wolfi.dev/os?name=libstdc++}

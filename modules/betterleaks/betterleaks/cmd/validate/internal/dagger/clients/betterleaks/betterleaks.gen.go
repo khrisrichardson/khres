@@ -2511,7 +2511,7 @@ func (r *Betterleaks) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the tag of betterleaks pinned in pinned.go, for a
 // module that must build against the same one.
-func (r *Betterleaks) Pinned(ctx context.Context) (string, error) { // betterleaks (../../main.go:117:1)
+func (r *Betterleaks) Pinned(ctx context.Context) (string, error) { // betterleaks (../../main.go:111:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -3288,7 +3288,7 @@ func (r *Betterleaks) Stdin(opts ...BetterleaksStdinOpts) *BetterleaksCommand { 
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Betterleaks) Terminal() *Container { // betterleaks (../../main.go:136:1)
+func (r *Betterleaks) Terminal() *Container { // betterleaks (../../main.go:130:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -3668,7 +3668,7 @@ func (r *Betterleaks) Version() *BetterleaksCommand { // betterleaks (../../comm
 }
 
 // WithCtr returns a Betterleaks running in ctr.
-func (r *Betterleaks) WithCtr(ctr *Container) *Betterleaks { // betterleaks (../../main.go:124:1)
+func (r *Betterleaks) WithCtr(ctr *Container) *Betterleaks { // betterleaks (../../main.go:118:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -3680,7 +3680,7 @@ func (r *Betterleaks) WithCtr(ctr *Container) *Betterleaks { // betterleaks (../
 }
 
 // WithExec runs betterleaks with args and returns the Betterleaks left after it.
-func (r *Betterleaks) WithExec(args []string) *Betterleaks { // betterleaks (../../main.go:129:1)
+func (r *Betterleaks) WithExec(args []string) *Betterleaks { // betterleaks (../../main.go:123:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 

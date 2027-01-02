@@ -74,7 +74,7 @@ a secret on the command line, where it would be recorded.
 
 | Package                              | Pinned by               | Verified by                                    | Value                                                  |
 | :----------------------------------- | :---------------------- | :--------------------------------------------- | :----------------------------------------------------- |
-| `pkg:apk/wolfi/git`                  | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `2.98.0-r0`                                            |
+| `pkg:apk/wolfi/git`                  | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `2.98.0-r1`                                            |
 | `pkg:github/betterleaks/betterleaks` | `git/git`, by commit    | the commit it names, which a build checks out  | `v2.0.3@sha1:bc75d2b1c15aa90276023ec7fd4c61ef5853af76` |
 
 <!-- END running -->
