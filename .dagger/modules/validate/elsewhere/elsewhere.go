@@ -42,15 +42,20 @@ type Finder func(ctx context.Context, module string) (string, error)
 // read a record or find a release, naming the record. It asks find only of a module
 // that installs a Wolfi package.
 func Judge(ctx context.Context, source tree.Tree, find Finder) (*checks.Judgment, error) {
-	files, err := source.Glob(ctx, "**/"+cli.File)
+	records, err := cli.Find(ctx, source)
 	if err != nil {
-		return nil, fmt.Errorf("find %s files: %w", cli.File, err)
+		return nil, err
+	}
+
+	files := make([]string, len(records))
+	for i, found := range records {
+		files[i] = found.File
 	}
 
 	judgment := &checks.Judgment{Kind: outcome.KindFile, Examined: files}
 
-	for _, file := range files {
-		message, err := differs(ctx, source, file, find)
+	for i, file := range files {
+		message, err := differs(ctx, records[i], find)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
@@ -66,27 +71,19 @@ func Judge(ctx context.Context, source tree.Tree, find Finder) (*checks.Judgment
 	return judgment, nil
 }
 
-// differs returns how the build for other hosts that the record at file in source
+// differs returns how the build for other hosts that found, a record,
 // names is not of the release its module pins, or "" when it is, or it installs no
 // Wolfi package.
 func differs(
-	ctx context.Context, source tree.Tree, file string, find Finder,
+	ctx context.Context, found cli.Recorded, find Finder,
 ) (string, error) {
-	contents, err := source.Contents(ctx, file)
-	if err != nil {
-		return "", err
-	}
-
-	record, err := cli.Parse(contents)
-	if err != nil {
-		return "", err
-	}
+	record := found.Record
 
 	if record.Install.Wolfi == nil {
 		return "", nil
 	}
 
-	pinned, err := find(ctx, path.Dir(file))
+	pinned, err := find(ctx, path.Dir(found.File))
 	if err != nil {
 		return "", err
 	}

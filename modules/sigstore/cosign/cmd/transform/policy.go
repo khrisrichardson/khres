@@ -120,24 +120,15 @@ func (*CosignTransform) Policy(
 // of every tool module in src whose install form was chosen, as its
 // record says, so may be chosen again.
 func chosenReleases(ctx context.Context, src *dagger.Directory) ([]string, error) {
-	files, err := src.Glob(ctx, "**/"+cli.File)
+	found, err := cli.Find(ctx, treedirectory.Tree{Directory: src})
 	if err != nil {
 		return nil, err
 	}
 
 	var repos []string
 
-	for _, file := range files {
-		contents, err := src.File(file).Contents(ctx)
-		if err != nil {
-			return nil, err
-		}
-
-		r, err := cli.Parse(contents)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", file, err)
-		}
-
+	for _, f := range found {
+		r := f.Record
 		if repo := strings.TrimPrefix(r.CLI.Repo, "https://"); r.Install.Chosen() &&
 			strings.HasPrefix(repo, "github.com/") {
 			repos = append(repos, repo)

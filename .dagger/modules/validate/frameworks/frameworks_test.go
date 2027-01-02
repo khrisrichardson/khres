@@ -110,7 +110,7 @@ func TestJudge(t *testing.T) {
 // Judge fails, and names the record.
 func TestJudgeFails(t *testing.T) {
 	unread := workspace()
-	unread[widget+recorded] = "cli: [\n"
+	unread[widget+recorded] = cli.Header + "cli: [\n"
 
 	for name, tc := range map[string]struct {
 		source tree.Files

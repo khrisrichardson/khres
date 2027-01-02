@@ -67,7 +67,7 @@ func TestJudge(t *testing.T) {
 
 // A record that can't be read and a release that can't be found are no verdict.
 func TestJudgeFails(t *testing.T) {
-	for name, record := range map[string]string{"unread": "cli: [\n", "unpinned": built} {
+	for name, record := range map[string]string{"unread": cli.Header + "cli: [\n", "unpinned": built} {
 		files := tree.Files{widget + "/" + cli.File: record}
 
 		got, err := elsewhere.Judge(t.Context(), files,

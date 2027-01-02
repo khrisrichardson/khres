@@ -40,9 +40,14 @@ type Finder func(ctx context.Context, module string) (string, error)
 // or find a framework, naming the record. It asks find of no npm CLI, which is not
 // Go.
 func Judge(ctx context.Context, source tree.Tree, find Finder) (*checks.Judgment, error) {
-	files, err := source.Glob(ctx, "**/"+cli.File)
+	records, err := cli.Find(ctx, source)
 	if err != nil {
-		return nil, fmt.Errorf("find %s files: %w", cli.File, err)
+		return nil, err
+	}
+
+	files := make([]string, len(records))
+	for i, found := range records {
+		files[i] = found.File
 	}
 
 	wrong := make([]string, len(files))
@@ -50,7 +55,7 @@ func Judge(ctx context.Context, source tree.Tree, find Finder) (*checks.Judgment
 	g, ctx := errgroup.WithContext(ctx)
 	for i, file := range files {
 		g.Go(func() (err error) {
-			if wrong[i], err = differs(ctx, source, file, find); err != nil {
+			if wrong[i], err = differs(ctx, records[i], find); err != nil {
 				return fmt.Errorf("%s: %w", file, err)
 			}
 
@@ -76,20 +81,12 @@ func Judge(ctx context.Context, source tree.Tree, find Finder) (*checks.Judgment
 	return judgment, nil
 }
 
-// differs returns why the record at file in source names the wrong framework, or ""
+// differs returns why found, a record, names the wrong framework, or ""
 // when its CLI's own packages import the one it names.
 func differs(
-	ctx context.Context, source tree.Tree, file string, find Finder,
+	ctx context.Context, found cli.Recorded, find Finder,
 ) (string, error) {
-	contents, err := source.Contents(ctx, file)
-	if err != nil {
-		return "", err
-	}
-
-	record, err := cli.Parse(contents)
-	if err != nil {
-		return "", err
-	}
+	record := found.Record
 
 	install, err := record.Install.Name()
 	if err != nil || install == cli.InstallNpm {
@@ -101,13 +98,13 @@ func differs(
 		return "", err
 	}
 
-	found, err := find(ctx, path.Dir(file))
-	if err != nil || found == recorded {
+	imports, err := find(ctx, path.Dir(found.File))
+	if err != nil || imports == recorded {
 		return "", err
 	}
 
 	return fmt.Sprintf("records %s, but %s imports %s",
-		recorded, record.CLI.Pkg, imported(found)), nil
+		recorded, record.CLI.Pkg, imported(imports)), nil
 }
 
 // imported says what a CLI whose packages show framework imports.
