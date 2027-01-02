@@ -97,12 +97,6 @@ func fromSource() *build.Command {
 		Commit:  commit,
 		Module:  module,
 		Package: pkg,
-		// The least version of each Go module the build takes, from tool.yaml:
-		// one it does not build without, or the release that fixes a known
-		// vulnerability the pinned go.mod still requires.
-		Floors: map[string]string{
-			"github.com/klauspost/compress": "v1.20.2",
-		},
 	}
 }
 

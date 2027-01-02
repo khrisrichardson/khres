@@ -164,6 +164,6 @@ packages reads them the same way.
 | Package                                                           | Pinned by                     | Verified by                                                                                      | Value                                                                            |
 | :---------------------------------------------------------------- | :---------------------------- | :----------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
 | `pkg:apk/wolfi/build-base`                                        | `alpinelinux/apk-tools`       | its repository's signing key, which apk checks                                                   | `1-r11`                                                                          |
-| `pkg:oci/wolfi-base?repository_url=cgr.dev/chainguard/wolfi-base` | `google/go-containerregistry` | [keyless, by `chainguard-images/images`'s `release.yaml`](../../sigstore/cosign/policy.yaml#L23) | `latest@sha256:0832f44406b8c9adac5783a829e2cae1daa7a7f32f56e61135f13151995385fc` |
+| `pkg:oci/wolfi-base?repository_url=cgr.dev/chainguard/wolfi-base` | `google/go-containerregistry` | [keyless, by `chainguard-images/images`'s `release.yaml`](../../sigstore/cosign/policy.yaml#L23) | `latest@sha256:b21adfae7b9dbb0d111b082ad484b38ec007d86b3bdc5b67b2bdeafbeebb82d1` |
 
 <!-- END running -->

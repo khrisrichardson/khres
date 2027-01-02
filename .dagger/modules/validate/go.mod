@@ -42,7 +42,7 @@ require (
 require (
 	cel.dev/cel-go v0.33.4 // indirect
 	cel.dev/expr v0.25.3 // indirect
-	chainguard.dev/apko v1.5.26 // indirect
+	chainguard.dev/apko v1.5.28 // indirect
 	dario.cat/mergo v1.0.2 // indirect
 	github.com/99designs/gqlgen v0.17.94 // indirect
 	github.com/Microsoft/go-winio v0.6.4 // indirect
@@ -59,7 +59,7 @@ require (
 	github.com/containerd/go-cni v1.1.15 // indirect
 	github.com/containerd/typeurl/v2 v2.3.0 // indirect
 	github.com/containernetworking/cni v1.3.1 // indirect
-	github.com/coreos/go-systemd/v22 v22.7.0 // indirect
+	github.com/coreos/go-systemd/v22 v22.8.0 // indirect
 	github.com/cosi-project/runtime v1.17.1 // indirect
 	github.com/cyphar/filepath-securejoin v0.7.0 // indirect
 	github.com/docker/cli v29.9.3+incompatible // indirect

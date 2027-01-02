@@ -377,7 +377,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the tag of betterleaks pinned in pinned.go, for a\nmodule that must build against the same one.")
-            .withSourceMap(sourceMap("main.go", 117, 1))
+            .withSourceMap(sourceMap("main.go", 111, 1))
         )
         .withFunction(
           function("Redact", typeDef.withObject("BetterleaksCommand"))
@@ -485,7 +485,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 136, 1))
+            .withSourceMap(sourceMap("main.go", 130, 1))
         )
         .withFunction(
           function("Url", typeDef.withObject("BetterleaksCommand"))
@@ -544,14 +544,14 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("WithCtr", typeDef.withObject("Betterleaks"))
             .withDescription("WithCtr returns a Betterleaks running in ctr.")
-            .withSourceMap(sourceMap("main.go", 124, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 124, 29))
+            .withSourceMap(sourceMap("main.go", 118, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 118, 29))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("Betterleaks"))
             .withDescription("WithExec runs betterleaks with args and returns the Betterleaks left after it.")
-            .withSourceMap(sourceMap("main.go", 129, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 129, 32))
+            .withSourceMap(sourceMap("main.go", 123, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 123, 32))
         )
         .withFunction(
           function("WolfiLock", typeDef.withObject("Changeset"))
