@@ -61,9 +61,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Plan", typeDef.withObject("Plan"))
             .withDescription("Plan returns the release HEAD makes after the newest release, the highest of\nthe repository's v<semver> tags, from the commits since it: whether one is\ndue, its version and its notes, as package release decides them from their\nConventional Commits headers, their authors and the paths they change.\n\nWith a repository the notes also say how another one pins the release's Dagger modules and\nGo modules, by the commit, and which of the previous release's moved or went.")
-            .withSourceMap(sourceMap("main.go", 52, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 54, 2))
-            .withArg("repository", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The repository's address, as github.com/owner/name.", sourceMap: sourceMap("main.go", 57, 2))
+            .withSourceMap(sourceMap("main.go", 66, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 68, 2))
+            .withArg("repository", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The repository's address, as github.com/owner/name.", sourceMap: sourceMap("main.go", 71, 2))
         )
         .withFunction(
           function("Published", typeDef.withListOf(typeDef.withObject("Published")))
@@ -82,12 +82,18 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("commit", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The commit, by its full hash.", sourceMap: sourceMap("published.go", 88, 2))
             .withArg("token", typeDef.withObject("Secret").withOptional(true), description: "A GitHub token to read them with. Without one GitHub limits how often an address may\nask.", sourceMap: sourceMap("published.go", 92, 2))
         )
-        .withConstructor(function("", typeDef.withObject("Release"))),
-      typeDef.withObject("Plan", description: "Plan is the release HEAD makes after the newest release.", sourceMap: sourceMap("main.go", 33, 6))
-        .withField("Version", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Version is the release's semantic version, or \"\" when no commit since\nthe newest release calls for one.", sourceMap: sourceMap("main.go", 36, 2))
-        .withField("Notes", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Notes are the release's notes, in Markdown, or \"\" when none is due.", sourceMap: sourceMap("main.go", 38, 2))
-        .withField("Commit", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Commit is HEAD's hash, the commit the release tags.", sourceMap: sourceMap("main.go", 40, 2))
-        .withField("Previous", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Previous is the newest release's version, or \"\" when there is none.", sourceMap: sourceMap("main.go", 42, 2)),
+        .withField("MaxCommits", typeDef.withKind(TypeDefKind.INTEGER_KIND), description: "MaxCommits is how many commits since the last release are too many for Plan.", sourceMap: sourceMap("main.go", 25, 2))
+        .withConstructor(
+          function("", typeDef.withObject("Release"))
+            .withDescription("New returns what plans the releases.")
+            .withSourceMap(sourceMap("main.go", 29, 1))
+            .withArg("maxCommits", typeDef.withKind(TypeDefKind.INTEGER_KIND).withOptional(true), description: "How many commits since the last release, or in all when there is none, are too many\nfor a plan. It fails on as many, rather than leaving some out of the notes.", defaultValue: ("10000" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 34, 2))
+        ),
+      typeDef.withObject("Plan", description: "Plan is the release HEAD makes after the newest release.", sourceMap: sourceMap("main.go", 47, 6))
+        .withField("Version", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Version is the release's semantic version, or \"\" when no commit since\nthe newest release calls for one.", sourceMap: sourceMap("main.go", 50, 2))
+        .withField("Notes", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Notes are the release's notes, in Markdown, or \"\" when none is due.", sourceMap: sourceMap("main.go", 52, 2))
+        .withField("Commit", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Commit is HEAD's hash, the commit the release tags.", sourceMap: sourceMap("main.go", 54, 2))
+        .withField("Previous", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Previous is the newest release's version, or \"\" when there is none.", sourceMap: sourceMap("main.go", 56, 2)),
       typeDef.withObject("Published", description: "Published is a release that a GitHub repository has published.", sourceMap: sourceMap("published.go", 16, 6))
         .withField("Version", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Version is the Git tag it was made at.", sourceMap: sourceMap("published.go", 18, 2))
         .withField("Files", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Files are what it carries, each as its name, an @ and its sha256 digest, as GitHub\ngives it.", sourceMap: sourceMap("published.go", 21, 2))

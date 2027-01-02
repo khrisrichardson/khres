@@ -52,6 +52,15 @@ each week, as the decision
 [releases are cut weekly, from the commits](../../../docs/decisions/0012-releases-are-cut-weekly-from-the-commits.md)
 says.
 
+A plan reads fewer than 10,000 commits since the last release, and fails when
+there are more, so that none is missing from the notes. A workspace that needs
+another limit sets it in its `dagger.toml`:
+
+```toml
+[modules.release.settings]
+maxCommits = 20000
+```
+
 Before it plans one, `release checked` waits for the commit's own checks, the
 run of a GitHub Actions workflow, and stops the release unless they pass.
 
