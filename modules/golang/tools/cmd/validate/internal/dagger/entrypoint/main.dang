@@ -45,32 +45,32 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("ToolsValidate", description: "ToolsValidate checks the workspace's Go modules with deadcode.", sourceMap: sourceMap("main.go", 39, 6))
+      typeDef.withObject("ToolsValidate", description: "ToolsValidate checks the workspace's Go modules with deadcode.", sourceMap: sourceMap("main.go", 40, 6))
         .withFunction(
           function("Planted", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Planted fails when a check of this module misses a planted problem.\n\nIt fails too when one reports a planted input with no problem, or passes one it\ncannot judge.\n\nA release of deadcode that writes what it finds another way could have the check\nfind nothing, which reads as code that is all reached. So this runs the check, on\nthe pinned deadcode, over planted programs: one with a function that nothing calls,\none with none, and one that does not parse, which must end could not run. It does\nnot read the workspace.\n\nIts receipt examines each check, and finds each control that did not end as it\nmust.")
-            .withSourceMap(sourceMap("planted.go", 44, 1))
+            .withSourceMap(sourceMap("planted.go", 45, 1))
             .withCheck
         )
         .withFunction(
           function("Unreachable", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Unreachable fails when deadcode finds a function that nothing reaches.\n\nIt fails too when deadcode could not run.\n\nA function is unreachable only when no root reaches it. Libraries that\nrequire one another are analyzed together, through one go.work that uses\nthem all, so a function another library calls counts as reached; libraries\nthat share no requirement are analyzed apart, since their build lists need\nnot agree. Dagger modules, built on their own, are analyzed one by one. A\nlibrary a Dagger module requires, such as modules/khrisrichardson/khres/engine, is\nreached from those modules too, so its function is reported only when the\nlibraries' run and every run of a module that loads its package all find it\nunreachable. Its receipt examines each Go module and finds each function\nreported, at its file, line and column.")
-            .withSourceMap(sourceMap("main.go", 95, 1))
+            .withDescription("Unreachable fails when deadcode finds a function that nothing reaches.\n\nIt fails too when deadcode could not run.\n\nA function is unreachable only when no root reaches it. Libraries that\nrequire one another are analyzed together, through one go.work that uses\nthem all, so a function another library calls counts as reached; libraries\nthat share no requirement are analyzed apart, since their build lists need\nnot agree. Dagger modules, built on their own, are analyzed one by one. A\nlibrary a Dagger module requires, such as modules/khrisrichardson/khres/engine, is\nreached from those modules too, so its function is reported only when the\nlibraries' run and every run of a module that loads its package all find it\nunreachable. A library with no program and no test has nothing to start from: it is not\nanalyzed, and the receipt notes it. Its receipt examines each Go module and finds each function\nreported, at its file, line and column.")
+            .withSourceMap(sourceMap("main.go", 97, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 95, 58))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 97, 58))
         )
-        .withField("Private", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Private names the modules asked of no public host, as GOPRIVATE does.", sourceMap: sourceMap("main.go", 41, 2))
-        .withField("PrivateModules", typeDef.withObject("Directory"), description: "PrivateModules are the private modules the caller gives, if any.", sourceMap: sourceMap("main.go", 43, 2))
-        .withField("ModuleProxy", typeDef.withKind(TypeDefKind.STRING_KIND), description: "ModuleProxy says where the other modules are read, as GOPROXY does.", sourceMap: sourceMap("main.go", 45, 2))
-        .withField("ChecksumDatabase", typeDef.withKind(TypeDefKind.STRING_KIND), description: "ChecksumDatabase is the one they are checked by, as GOSUMDB names it.", sourceMap: sourceMap("main.go", 47, 2))
+        .withField("Private", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Private names the modules asked of no public host, as GOPRIVATE does.", sourceMap: sourceMap("main.go", 42, 2))
+        .withField("PrivateModules", typeDef.withObject("Directory"), description: "PrivateModules are the private modules the caller gives, if any.", sourceMap: sourceMap("main.go", 44, 2))
+        .withField("ModuleProxy", typeDef.withKind(TypeDefKind.STRING_KIND), description: "ModuleProxy says where the other modules are read, as GOPROXY does.", sourceMap: sourceMap("main.go", 46, 2))
+        .withField("ChecksumDatabase", typeDef.withKind(TypeDefKind.STRING_KIND), description: "ChecksumDatabase is the one they are checked by, as GOSUMDB names it.", sourceMap: sourceMap("main.go", 48, 2))
         .withConstructor(
           function("", typeDef.withObject("ToolsValidate"))
             .withDescription("New returns the checks.")
-            .withSourceMap(sourceMap("main.go", 51, 1))
-            .withArg("private", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The Go modules to ask no public host about, a value of GOPRIVATE, such as\nexample.com/team: the one the update policy states, when it does.", sourceMap: sourceMap("main.go", 55, 2))
-            .withArg("privateModules", typeDef.withObject("Directory").withOptional(true), description: "Those modules, laid out as a Go module proxy serves them, so that the check\nneeds no access to their hosts. One that is not there is fetched from its own.", sourceMap: sourceMap("main.go", 59, 2))
-            .withArg("moduleProxy", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Where to read the other modules, a value of GOPROXY, such as\nhttps://go.example.com/mirror: the one the update policy states, when it does.", sourceMap: sourceMap("main.go", 63, 2))
-            .withArg("checksumDatabase", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The checksum database to check them by, a value of GOSUMDB: the one the update\npolicy states, when it does.", sourceMap: sourceMap("main.go", 67, 2))
+            .withSourceMap(sourceMap("main.go", 52, 1))
+            .withArg("private", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The Go modules to ask no public host about, a value of GOPRIVATE, such as\nexample.com/team: the one the update policy states, when it does.", sourceMap: sourceMap("main.go", 56, 2))
+            .withArg("privateModules", typeDef.withObject("Directory").withOptional(true), description: "Those modules, laid out as a Go module proxy serves them, so that the check\nneeds no access to their hosts. One that is not there is fetched from its own.", sourceMap: sourceMap("main.go", 60, 2))
+            .withArg("moduleProxy", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Where to read the other modules, a value of GOPROXY, such as\nhttps://go.example.com/mirror: the one the update policy states, when it does.", sourceMap: sourceMap("main.go", 64, 2))
+            .withArg("checksumDatabase", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The checksum database to check them by, a value of GOSUMDB: the one the update\npolicy states, when it does.", sourceMap: sourceMap("main.go", 68, 2))
         )
     ]
   }

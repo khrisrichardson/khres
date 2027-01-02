@@ -92,7 +92,7 @@ func (*VulnValidate) Crates(ctx context.Context, ws *dagger.Workspace) error {
 
 		// A workspace need pin no crate, but one with no pin at all was not read.
 		if len(pins) == 0 {
-			return nil, errors.New("nothing is pinned; the search must be wrong")
+			return nil, errors.New("nothing is pinned, so this would judge nothing: " + leaveOut)
 		}
 
 		outcome.Reported(run, outcome.KindPackage, judged.examined...)
