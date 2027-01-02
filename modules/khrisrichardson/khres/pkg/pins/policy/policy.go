@@ -169,9 +169,7 @@ func (p *Policy) PrivatePackage(purl string) bool {
 		return false
 	}
 
-	if end := strings.IndexAny(modulePath, "?#"); end >= 0 {
-		modulePath = modulePath[:end]
-	}
+	modulePath, _ = cut(modulePath)
 
 	return module.MatchPrefixPatterns(strings.ToLower(p.Env.GoPrivate), strings.ToLower(modulePath))
 }
@@ -677,6 +675,14 @@ func matchPackage(name, purl string) bool {
 	return err == nil && match(folded(name, purl), readable)
 }
 
+// cut returns name, a purl or a pattern of them, up to its qualifiers and its subpath, and
+// those with what starts them.
+func cut(name string) (is, rest string) {
+	end := strings.IndexAny(name+"?", "?#")
+
+	return name[:end], name[end:]
+}
+
 // folded returns name, a pattern of purls, with its namespace and its name in lower case where
 // a purl of purl's type has them so, such as a Go module's: "github.com/Azure/**" is about
 // what a purl calls github.com/azure. Its qualifiers, such as an address, and its subpath keep
@@ -689,11 +695,7 @@ func folded(name, purl string) string {
 		return name
 	}
 
-	is, rest := name, ""
-	if at := strings.IndexAny(name, "?#"); at >= 0 {
-		is, rest = name[:at], name[at:]
-	}
-
+	is, rest := cut(name)
 	namespace, last := path.Split(is)
 
 	if strings.Contains(shown, "/a/") {

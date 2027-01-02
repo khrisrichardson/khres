@@ -270,3 +270,41 @@ func strays(t *testing.T, state pinsreport.State, why string) {
 		}
 	}
 }
+
+// A requirement that was not judged did not stray, nor did one that is replaced now.
+func TestRequirementMoves_Strayed_Unjudged(t *testing.T) {
+	at := func(module, version string, replaced bool) requirements.Requirement {
+		return requirements.Requirement{
+			File: toolMod, Version: version, Module: module, Replaced: replaced,
+		}
+	}
+
+	m := &RequirementMoves{all: []requirements.Requirement{at(netModule, atFirst, false)}}
+
+	if got := m.Strayed([]requirements.Requirement{
+		at(netModule, atNext, true), at(yamlModule, atNext, false),
+	}); len(got) != 0 {
+		t.Errorf("Strayed = %+v; want none", got)
+	}
+}
+
+// A refusal gives the reason that holds the requirement itself, the first of its go.mod too,
+// and says that what moved requires it when no module is named.
+func TestRequirementMoves_Refuse(t *testing.T) {
+	first := requirements.Requirement{
+		File: toolMod, Version: atFirst, Line: 3, Module: netModule,
+	}
+	m := &RequirementMoves{all: []requirements.Requirement{first}}
+	m.Held = []Refusal{
+		{File: toolMod, Message: "it is too new", Line: 3},
+		{File: toolMod, Message: "another line", Line: 4},
+		{File: libraryMod, Message: "another file", Line: 3},
+	}
+
+	m.Refuse(&Strayed{Requirement: first, Want: atNext}, nil)
+
+	if len(m.Refused) != 1 || !strings.Contains(m.Refused[0].Message,
+		"since what moved requires it so, and it is too new: ") {
+		t.Errorf("Refused = %+v; want what moved, and its own reason", m.Refused)
+	}
+}
