@@ -487,7 +487,9 @@ jobs:
     # fails when one still depends on this repository. It installs them by their
     # public address at the commit of the run, which a pull request's commit may
     # not have yet, so it is no check of a pull request. The run's summary gets
-    # the modules it ran.
+    # the modules it ran. It then sets up a repository whose pins are years old by
+    # the steps of docs/first-steps.md, and fails when one of them does, or leaves
+    # a pin where it was.
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -510,6 +512,16 @@ jobs:
         trace: "true"
     - name: outside
       run: bash .github/retry.sh dagger call validate outside --repository="$GITHUB_REPOSITORY" --commit="$GITHUB_SHA" --nonce="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >>"$GITHUB_STEP_SUMMARY"
+    - name: first-steps
+      # Whatever the step before it found: each says something the other doesn't.
+      if: ${{ !cancelled() }}
+      env:
+        # The engine whose Dagger CLI follows the steps.
+        ENGINE_IMAGE: registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9 # pin: pkg:oci/engine?repository_url=registry.dagger.io/engine # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+        # Not a stored secret: GitHub mints this token for the job, and it can do
+        # only what permissions: above grants. The steps read public tags with it.
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: bash .github/retry.sh dagger call validate first-steps --repository="$GITHUB_REPOSITORY" --commit="$GITHUB_SHA" --engine-image="$ENGINE_IMAGE" --github-token=env://GITHUB_TOKEN --nonce="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
     - if: always()
       continue-on-error: true
       uses: ./.github/actions/dagger/traced
