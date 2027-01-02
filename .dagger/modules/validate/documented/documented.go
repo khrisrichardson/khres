@@ -25,13 +25,15 @@ const RuleUnpinned = "install-without-commit"
 var Inputs = []string{"**/*.md"}
 
 // search finds a line that may show an install, in the syntax every tree's Search reads.
-const search = `dagger install|source *= *["']github[.]com/khrisrichardson/khres/`
+const search = `dagger .*(install|\\$)|source *= *["']github[.]com/khrisrichardson/khres/`
 
 var (
 	// source is the module a dagger.toml installs from this repository.
 	source = regexp.MustCompile(`source *= *["'](github\.com/khrisrichardson/khres/[^"']*)["']`)
 	// install is what follows a dagger install, up to the end of inline code or of a command.
-	install = regexp.MustCompile("dagger install([^`;&|#]*)")
+	// Flags of dagger's own, each with a value or none, may come before install.
+	install = regexp.MustCompile("dagger(?:\\s+-[^\\s`;&|#]+(?:\\s+[^-\\s`;&|#][^\\s`;&|#]*)?)*" +
+		"\\s+install\\s+([^`;&|#]*)")
 	// pinned is the end of a module's address that names a commit, or a variable for one.
 	pinned = regexp.MustCompile(`@([0-9a-f]{40}|\$\w+|\$\{\w+\})$`)
 )
@@ -104,7 +106,8 @@ func installs(contents string) []module {
 		began   int
 	)
 
-	for i, line := range strings.Split(contents, "\n") {
+	lines := strings.Split(contents, "\n")
+	for i, line := range lines {
 		if command == "" {
 			began = i + 1
 		}
@@ -113,7 +116,9 @@ func installs(contents string) []module {
 		if rest, goesOn := strings.CutSuffix(command, "\\"); goesOn {
 			command = rest + " "
 
-			continue
+			if i < len(lines)-1 {
+				continue
+			}
 		}
 
 		for _, m := range source.FindAllStringSubmatch(command, -1) {
@@ -122,9 +127,7 @@ func installs(contents string) []module {
 
 		for _, m := range install.FindAllStringSubmatch(command, -1) {
 			for word := range strings.FieldsSeq(m[1]) {
-				word = strings.Trim(word, `"'`)
-				if strings.Contains(word, "/") && !strings.HasPrefix(word, ".") &&
-					!strings.HasPrefix(word, "-") {
+				if word = strings.TrimRight(strings.TrimLeft(word, quotes), quotes+".,:!?)"); isRemote(word) {
 					modules = append(modules, module{began, word})
 				}
 			}
@@ -134,4 +137,17 @@ func installs(contents string) []module {
 	}
 
 	return modules
+}
+
+// quotes are what a shell takes off a word.
+const quotes = `"'`
+
+// isRemote reports whether word, an argument of dagger install, is the address of a module in
+// another repository: a path that starts with a host, which has a dot or a port, a scheme, or
+// a variable that may hold one. Any other path is a directory of the workspace.
+func isRemote(word string) bool {
+	first, _, isPath := strings.Cut(word, "/")
+
+	return isPath && !strings.HasPrefix(word, ".") && !strings.HasPrefix(word, "-") &&
+		strings.ContainsAny(first, ".:$")
 }
