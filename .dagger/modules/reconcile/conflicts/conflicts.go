@@ -29,14 +29,19 @@ var Check = &checks.Check{
 }
 
 // Judge returns the judgment of what generators, by name, declare they write in
-// source: it examines each file one claims, and finds each conflict, at its file. Its
-// error is why it could not read a claim.
+// source: it examines each file one claims, and finds each conflict, at its file. Where they
+// claim none it examines the workspace's configuration, which says which modules have the
+// generators. Its error is why it could not read a claim.
 func Judge(
 	ctx context.Context, source tree.Tree, generators ownership.Declarations,
 ) (*checks.Judgment, error) {
 	claimed, conflicts, err := generators.Conflicts(ctx, source)
 	if err != nil {
 		return nil, err
+	}
+
+	if len(claimed) == 0 {
+		claimed = []string{declaration.Config}
 	}
 
 	judgment := &checks.Judgment{Kind: outcome.KindFile, Examined: claimed}
