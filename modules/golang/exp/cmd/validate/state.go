@@ -89,8 +89,8 @@ func (s *state) source(dir string) *core.Directory {
 	return s.tree.Filter(dagger.DirectoryFilterOpts{Include: s.reads[dir]})
 }
 
-// libraries returns the module paths of the library modules, those another
-// module requires, sorted.
+// libraries returns the module paths of the library modules, as the directive package
+// finds them, sorted.
 func (s *state) libraries(ctx context.Context) ([]string, error) {
 	contents, err := gomodule.GoModContents(ctx, s.tree)
 	if err != nil {
@@ -102,7 +102,12 @@ func (s *state) libraries(ctx context.Context) ([]string, error) {
 		mods[dir] = []byte(c)
 	}
 
-	dirs, err := directive.Libraries(mods)
+	repository, err := directive.Read(ctx, treedirectory.Tree{Directory: s.tree}, mods)
+	if err != nil {
+		return nil, err
+	}
+
+	dirs, err := repository.Libraries()
 	if err != nil {
 		return nil, err
 	}
